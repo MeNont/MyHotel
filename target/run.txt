@@ -1,0 +1,3 @@
+mvn clean package
+
+java -jar hotel_reservation.jar
