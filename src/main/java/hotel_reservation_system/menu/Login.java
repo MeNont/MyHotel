@@ -16,7 +16,7 @@ public class Login {
 
     public static void boot() {
         if(loginToAccount()) {
-            System.out.println("Login successfull!");
+            System.out.println("Login successful!");
             Reservation.boot();
         } else {
             System.out.println("Login failed!");
