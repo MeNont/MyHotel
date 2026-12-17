@@ -11,5 +11,6 @@
 /home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/model/GuestModel.java
 /home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/model/ReservationModel.java
 /home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/model/RoomModel.java
+/home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/ui/MainFrame.java
 /home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/util/Account.java
 /home/mertc/Projects/hotel_reservation/src/main/java/hotel_reservation_system/util/GetInput.java
