@@ -16,7 +16,6 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -30,6 +29,7 @@ import javax.swing.table.DefaultTableModel;
 import hotel_reservation_system.database.RoomDAO;
 import hotel_reservation_system.model.RoomModel;
 import hotel_reservation_system.model.SearchCriteria;
+import hotel_reservation_system.ui.component.AlertDialog;
 
 public class ResultsPanel extends JPanel {
 
@@ -122,12 +122,7 @@ public class ResultsPanel extends JPanel {
         }
         String message = pendingError;
         pendingError = null;
-        JOptionPane.showMessageDialog(
-                this,
-                message,
-                "Database Error",
-                JOptionPane.ERROR_MESSAGE
-        );
+        AlertDialog.show(this, "Database Error", message, new Color(184, 72, 64));
     }
 
     private JPanel createHeader() {

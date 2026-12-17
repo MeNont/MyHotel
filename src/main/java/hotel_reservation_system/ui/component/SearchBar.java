@@ -23,7 +23,6 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
@@ -180,12 +179,7 @@ public class SearchBar extends JPanel {
     }
 
     private void showValidationMessage(String message) {
-        JOptionPane.showMessageDialog(
-                this,
-                message,
-                "Invalid Search",
-                JOptionPane.WARNING_MESSAGE
-        );
+        AlertDialog.show(this, "Invalid Search", message);
     }
 
     private static class SearchIconButton extends JButton {
