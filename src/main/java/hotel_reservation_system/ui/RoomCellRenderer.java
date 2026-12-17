@@ -7,6 +7,7 @@ import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.table.TableCellRenderer;
 
 import hotel_reservation_system.util.UITheme;
@@ -53,6 +54,7 @@ class RoomCellRenderer extends JLabel implements TableCellRenderer {
             setFont(new Font("Segoe UI", Font.BOLD, 14));
         }
 
+        setHorizontalAlignment(SwingConstants.CENTER);
         return this;
     }
 }

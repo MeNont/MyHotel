@@ -21,8 +21,10 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import hotel_reservation_system.database.RoomDAO;
@@ -34,6 +36,7 @@ public class ResultsPanel extends JPanel {
     private final JLabel resultLabel;
     private final JTable roomTable;
     private final DefaultTableModel tableModel;
+    private String pendingError;
 
     public ResultsPanel() {
         setLayout(new BorderLayout(0, 18));
@@ -53,8 +56,12 @@ public class ResultsPanel extends JPanel {
         setVisible(false);
     }
 
-    public void searchRooms(SearchCriteria criteria) {
+    public void reveal() {
         setVisible(true);
+        showPendingError();
+    }
+
+    public void searchRooms(SearchCriteria criteria, Runnable onSettled) {
         resultLabel.setText("Searching available rooms...");
         tableModel.setRowCount(0);
         setWindowCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -74,6 +81,7 @@ public class ResultsPanel extends JPanel {
                 try {
                     List<RoomModel> rooms = get();
                     tableModel.setRowCount(0);
+                    pendingError = null;
 
                     if (rooms.isEmpty()) {
                         resultLabel.setText("No available rooms found.");
@@ -91,20 +99,35 @@ public class ResultsPanel extends JPanel {
                     }
                 } catch (Exception ex) {
                     resultLabel.setText("Something went wrong while searching.");
-                    JOptionPane.showMessageDialog(
-                            ResultsPanel.this,
-                            ex.getMessage(),
-                            "Database Error",
-                            JOptionPane.ERROR_MESSAGE
-                    );
+                    pendingError = ex.getMessage();
                     ex.printStackTrace();
                 } finally {
                     setWindowCursor(Cursor.getDefaultCursor());
+                    if (isVisible()) {
+                        showPendingError();
+                    }
+                    if (onSettled != null) {
+                        onSettled.run();
+                    }
                 }
             }
         };
 
         worker.execute();
+    }
+
+    private void showPendingError() {
+        if (pendingError == null) {
+            return;
+        }
+        String message = pendingError;
+        pendingError = null;
+        JOptionPane.showMessageDialog(
+                this,
+                message,
+                "Database Error",
+                JOptionPane.ERROR_MESSAGE
+        );
     }
 
     private JPanel createHeader() {
@@ -151,14 +174,14 @@ public class ResultsPanel extends JPanel {
         table.setSelectionBackground(new Color(232, 244, 251));
         table.setSelectionForeground(new Color(30, 30, 30));
 
+        table.setBorder(BorderFactory.createEmptyBorder());
         table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
         table.getTableHeader().setForeground(new Color(115, 125, 135));
         table.getTableHeader().setBackground(new Color(247, 249, 251));
         table.getTableHeader().setPreferredSize(new Dimension(0, 48));
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setBorder(BorderFactory.createMatteBorder(
-                0, 0, 1, 0, new Color(235, 238, 241)
-        ));
+        table.getTableHeader().setBorder(BorderFactory.createEmptyBorder());
+        table.getTableHeader().setDefaultRenderer(createHeaderRenderer());
 
         RoomCellRenderer renderer = new RoomCellRenderer();
         for (int i = 0; i < table.getColumnCount(); i++) {
@@ -175,7 +198,8 @@ public class ResultsPanel extends JPanel {
 
     private JPanel createTableContainer(JTable table) {
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBorder(null);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setViewportBorder(null);
         scrollPane.setBackground(Color.WHITE);
         scrollPane.getViewport().setBackground(Color.WHITE);
         scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -197,9 +221,33 @@ public class ResultsPanel extends JPanel {
             }
         };
         tableContainer.setOpaque(false);
-        tableContainer.setBorder(BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        tableContainer.setBorder(BorderFactory.createEmptyBorder());
         tableContainer.add(scrollPane, BorderLayout.CENTER);
         return tableContainer;
+    }
+
+    private DefaultTableCellRenderer createHeaderRenderer() {
+        return new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(
+                    JTable table,
+                    Object value,
+                    boolean isSelected,
+                    boolean hasFocus,
+                    int row,
+                    int column
+            ) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(
+                        table, value, isSelected, hasFocus, row, column
+                );
+                label.setHorizontalAlignment(SwingConstants.CENTER);
+                label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                label.setForeground(new Color(115, 125, 135));
+                label.setBackground(new Color(247, 249, 251));
+                label.setBorder(BorderFactory.createEmptyBorder());
+                return label;
+            }
+        };
     }
 
     private void setWindowCursor(Cursor cursor) {
