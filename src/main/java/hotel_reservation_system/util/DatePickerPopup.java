@@ -95,11 +95,11 @@ public class DatePickerPopup extends JPopupMenu {
                 dayBtn.setEnabled(false);
                 dayBtn.setBackground(Color.WHITE);
             } else if (date.equals(selectedDate)) {
-                dayBtn.setBackground(UIComponents.PRIMARY_COLOR);
+                dayBtn.setBackground(UITheme.PRIMARY_COLOR);
                 dayBtn.setForeground(Color.WHITE);
             } else if (date.equals(today)) {
                 dayBtn.setBackground(new Color(230, 242, 250));
-                dayBtn.setForeground(UIComponents.PRIMARY_COLOR);
+                dayBtn.setForeground(UITheme.PRIMARY_COLOR);
             } else {
                 dayBtn.setBackground(Color.WHITE);
                 dayBtn.setForeground(new Color(40, 40, 40));
@@ -122,7 +122,7 @@ public class DatePickerPopup extends JPopupMenu {
     private JButton createNavButton(String text) {
         JButton btn = new JButton(text);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btn.setForeground(UIComponents.PRIMARY_COLOR);
+        btn.setForeground(UITheme.PRIMARY_COLOR);
         btn.setBackground(Color.WHITE);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
