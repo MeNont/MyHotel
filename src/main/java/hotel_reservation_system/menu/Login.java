@@ -11,7 +11,20 @@ public class Login {
         String username = GetInput.getString("Username: ");
         String pass = GetInput.getString("Password: ");
 
-        return Account.checkPassword(pass, AccountDAO.getAccountPassword(username));
+        return authenticate(username, pass);
+    }
+
+    public static boolean authenticate(String username, String password) {
+        if (username == null || username.isBlank() || password == null || password.isEmpty()) {
+            return false;
+        }
+
+        String hashedPassword = AccountDAO.getAccountPassword(username.trim());
+        if (hashedPassword == null) {
+            return false;
+        }
+
+        return Account.checkPassword(password, hashedPassword);
     }
 
     public static void boot() {

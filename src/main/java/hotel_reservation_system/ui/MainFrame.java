@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 import hotel_reservation_system.ui.component.HeroBanner;
+import hotel_reservation_system.ui.component.LoginDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.ui.component.SearchBar;
 import hotel_reservation_system.util.UITheme;
@@ -145,6 +146,12 @@ public class MainFrame extends JFrame {
         return Math.max(centeredY, dockedHeroY());
     }
 
+    private void openAccountScreen() {
+        AccountFrame accountFrame = new AccountFrame();
+        accountFrame.setVisible(true);
+        dispose();
+    }
+
     private JPanel createHeader() {
         JPanel headerHolder = new JPanel(new BorderLayout());
         headerHolder.setOpaque(false);
@@ -154,8 +161,11 @@ public class MainFrame extends JFrame {
         appNameLabel.setFont(UITheme.BOLD_FONT);
         appNameLabel.setForeground(new Color(30, 30, 30));
 
+        RoundedButton loginButton = new RoundedButton("Login");
+        loginButton.addActionListener(e -> LoginDialog.show(this, this::openAccountScreen));
+
         headerHolder.add(appNameLabel, BorderLayout.WEST);
-        headerHolder.add(new RoundedButton("Login"), BorderLayout.EAST);
+        headerHolder.add(loginButton, BorderLayout.EAST);
         return headerHolder;
     }
 
