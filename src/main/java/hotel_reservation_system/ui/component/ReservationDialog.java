@@ -257,6 +257,7 @@ public final class ReservationDialog {
             JPanel header = new JPanel(new BorderLayout());
             header.setOpaque(false);
             header.setAlignmentX(Component.LEFT_ALIGNMENT);
+            header.setPreferredSize(new Dimension(CONTENT_WIDTH, 32));
             header.setMaximumSize(new Dimension(CONTENT_WIDTH, 32));
 
             JLabel titleLabel = new JLabel("Reserve");
@@ -292,10 +293,16 @@ public final class ReservationDialog {
                     + " guests  ·  "
                     + String.format("%.2f TL", total);
 
-            JLabel summary = new JLabel("<html><body style='width:320px'>" + text + "</body></html>");
+            JLabel summary = new JLabel("<html><body style='width:" + CONTENT_WIDTH + "px'>" + text + "</body></html>");
             summary.setFont(new Font("Segoe UI", Font.PLAIN, 13));
             summary.setForeground(new Color(90, 96, 102));
             summary.setAlignmentX(Component.LEFT_ALIGNMENT);
+            summary.setSize(new Dimension(CONTENT_WIDTH, Integer.MAX_VALUE));
+            int summaryHeight = Math.max(summary.getPreferredSize().height, summary.getFontMetrics(summary.getFont()).getHeight());
+            Dimension summarySize = new Dimension(CONTENT_WIDTH, summaryHeight);
+            summary.setPreferredSize(summarySize);
+            summary.setMinimumSize(summarySize);
+            summary.setMaximumSize(summarySize);
             return summary;
         }
 

@@ -173,7 +173,6 @@ public class ReservationDAO {
                 throw new SQLException("Reservation record could not be created.");
             }
 
-            insertReservationGuest(connection, reservationId, guestId);
             connection.commit();
             return reservationId;
         } catch (SQLException e) {
@@ -216,22 +215,5 @@ public class ReservationDAO {
         }
 
         return null;
-    }
-
-    private static void insertReservationGuest(
-            Connection connection,
-            String reservationId,
-            String guestId
-    ) throws SQLException {
-        String sql = """
-            INSERT INTO reservation_guests(reservation_id, guest_id)
-            VALUES (?, ?);
-        """;
-
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setString(1, reservationId);
-            pstmt.setString(2, guestId);
-            pstmt.executeUpdate();
-        }
     }
 }
