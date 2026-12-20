@@ -1,5 +1,6 @@
 package hotel_reservation_system.database;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -62,5 +63,44 @@ public class RoomDAO {
         }
 
         return availableRooms;
+    }
+
+    public static String findAvailableRoomNumber(
+            Connection connection,
+            String roomTypeId,
+            LocalDate checkIn,
+            LocalDate checkOut
+    ) throws SQLException {
+        String sql = """
+            SELECT r.number
+            FROM rooms r
+            WHERE r.type_id = ?
+              AND r.status <> 'maintenance'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM reservations res
+                  WHERE res.room_number = r.number
+                    AND res.status NOT IN ('cancelled', 'checked_out')
+                    AND ? < res.check_out
+                    AND ? > res.check_in
+              )
+            ORDER BY r.number
+            LIMIT 1
+            FOR UPDATE OF r;
+        """;
+
+        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
+            pstmt.setString(1, roomTypeId);
+            pstmt.setObject(2, checkIn);
+            pstmt.setObject(3, checkOut);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("number");
+                }
+            }
+        }
+
+        return null;
     }
 }

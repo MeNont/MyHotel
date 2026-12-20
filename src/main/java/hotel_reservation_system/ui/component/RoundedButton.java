@@ -22,7 +22,8 @@ public class RoundedButton extends JButton {
         setBorder(BorderFactory.createEmptyBorder(8, 28, 8, 28));
         setCursor(new Cursor(Cursor.HAND_CURSOR));
         setContentAreaFilled(false);
-        setOpaque(false);
+        setOpaque(true);
+        setRolloverEnabled(true);
     }
 
     @Override
@@ -32,6 +33,9 @@ public class RoundedButton extends JButton {
                 RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON
         );
+
+        g2.setColor(Color.WHITE);
+        g2.fillRect(0, 0, getWidth(), getHeight());
 
         if (getModel().isPressed()) {
             g2.setColor(getBackground().darker());

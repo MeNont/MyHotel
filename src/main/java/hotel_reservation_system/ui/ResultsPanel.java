@@ -10,6 +10,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -30,12 +33,16 @@ import hotel_reservation_system.database.RoomDAO;
 import hotel_reservation_system.model.RoomModel;
 import hotel_reservation_system.model.SearchCriteria;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.ReservationDialog;
 
 public class ResultsPanel extends JPanel {
 
     private final JLabel resultLabel;
     private final JTable roomTable;
     private final DefaultTableModel tableModel;
+    private final List<RoomModel> rooms = new ArrayList<>();
+    private SearchCriteria lastCriteria;
+    private Runnable lastOnSettled;
     private String pendingError;
 
     public ResultsPanel() {
@@ -62,8 +69,11 @@ public class ResultsPanel extends JPanel {
     }
 
     public void searchRooms(SearchCriteria criteria, Runnable onSettled) {
+        lastCriteria = criteria;
+        lastOnSettled = onSettled;
         resultLabel.setText("Searching available rooms...");
         tableModel.setRowCount(0);
+        rooms.clear();
         setWindowCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         SwingWorker<List<RoomModel>, Void> worker = new SwingWorker<>() {
@@ -83,17 +93,20 @@ public class ResultsPanel extends JPanel {
                     tableModel.setRowCount(0);
                     pendingError = null;
 
+                    ResultsPanel.this.rooms.clear();
                     if (rooms.isEmpty()) {
                         resultLabel.setText("No available rooms found.");
                     } else {
                         resultLabel.setText("Available Rooms");
                         for (RoomModel room : rooms) {
+                            ResultsPanel.this.rooms.add(room);
                             tableModel.addRow(new Object[] {
                                     room.display_name(),
                                     room.capacity() + " Guests",
                                     String.format("%.2f TL", room.nightlyPrice()),
                                     room.bedDescription(),
-                                    room.availableCount()
+                                    room.availableCount(),
+                                    "Reserve"
                             });
                         }
                     }
@@ -145,7 +158,8 @@ public class ResultsPanel extends JPanel {
                 "CAPACITY",
                 "PRICE / NIGHT",
                 "BED TYPE",
-                "AVAILABLE"
+                "AVAILABLE",
+                ""
         };
 
         return new DefaultTableModel(columns, 0) {
@@ -179,16 +193,41 @@ public class ResultsPanel extends JPanel {
         table.getTableHeader().setDefaultRenderer(createHeaderRenderer());
 
         RoomCellRenderer renderer = new RoomCellRenderer();
-        for (int i = 0; i < table.getColumnCount(); i++) {
+        for (int i = 0; i < table.getColumnCount() - 1; i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(renderer);
         }
+        table.getColumnModel().getColumn(5).setCellRenderer(new ReserveButtonRenderer());
 
         table.getColumnModel().getColumn(0).setPreferredWidth(220);
         table.getColumnModel().getColumn(1).setPreferredWidth(120);
         table.getColumnModel().getColumn(2).setPreferredWidth(150);
         table.getColumnModel().getColumn(3).setPreferredWidth(170);
         table.getColumnModel().getColumn(4).setPreferredWidth(120);
+        table.getColumnModel().getColumn(5).setPreferredWidth(140);
+
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = table.rowAtPoint(e.getPoint());
+                int column = table.columnAtPoint(e.getPoint());
+                if (column == 5 && row >= 0) {
+                    openReservationDialog(row);
+                }
+            }
+        });
         return table;
+    }
+
+    private void openReservationDialog(int row) {
+        if (lastCriteria == null || row < 0 || row >= rooms.size()) {
+            return;
+        }
+
+        ReservationDialog.show(this, rooms.get(row), lastCriteria, () -> {
+            if (lastCriteria != null) {
+                searchRooms(lastCriteria, lastOnSettled);
+            }
+        });
     }
 
     private JPanel createTableContainer(JTable table) {
