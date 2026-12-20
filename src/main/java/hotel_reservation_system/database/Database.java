@@ -30,7 +30,7 @@ public class Database {
                 System.out.println("Connected to database!");
             }
         } catch (IOException e) {
-            System.out.println("config.properties dosyası bulunamadı veya okunamadı!");
+            System.out.println("config.properties not found or not available!");
             e.printStackTrace();
         } catch (SQLException e) {
             System.out.println("Connection failed!");
