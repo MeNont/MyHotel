@@ -48,6 +48,7 @@ public class ReservationsPanel extends JPanel {
 
         table.setRowHeight(48);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        AccountTables.center(table);
         table.getColumnModel().getColumn(8).setCellRenderer(new DetailsButtonRenderer());
         table.getColumnModel().getColumn(8).setPreferredWidth(140);
         table.addMouseListener(new MouseAdapter() {

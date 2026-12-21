@@ -56,8 +56,10 @@ public class EventsPanel extends JPanel {
 
         JLabel title = new JLabel("Events");
         title.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        JTable table = new JTable(tableModel);
+        AccountTables.center(table);
         add(title, BorderLayout.NORTH);
-        add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+        add(new JScrollPane(table), BorderLayout.CENTER);
         add(createForm(), BorderLayout.SOUTH);
 
         loadAreas();

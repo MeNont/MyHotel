@@ -72,6 +72,7 @@ public class ManagementPanel extends JPanel {
 
         table.setRowHeight(28);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        AccountTables.center(table);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 fillFormFromSelection();
@@ -187,6 +188,7 @@ public class ManagementPanel extends JPanel {
             }
 
             tableModel.setDataVector(rows.toArray(new Object[0][]), columns);
+            AccountTables.center(table);
         } catch (SQLException e) {
             showError(e.getMessage());
         }

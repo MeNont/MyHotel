@@ -46,6 +46,7 @@ public class GuestsPanel extends JPanel {
         add(createTopBar(), BorderLayout.NORTH);
         table.setRowHeight(48);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        AccountTables.center(table);
         table.getColumnModel().getColumn(6).setCellRenderer(new DetailsButtonRenderer());
         table.getColumnModel().getColumn(6).setPreferredWidth(140);
         table.addMouseListener(new MouseAdapter() {

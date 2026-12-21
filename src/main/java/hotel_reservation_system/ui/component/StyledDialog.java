@@ -47,6 +47,7 @@ public final class StyledDialog {
             dialog.setBackground(Color.WHITE);
         }
         dialog.getRootPane().setOpaque(false);
+        dialog.getRootPane().setDoubleBuffered(true);
         dialog.getRootPane().registerKeyboardAction(
                 e -> dialog.dispose(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),

@@ -46,8 +46,10 @@ public class PaymentsPanel extends JPanel {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
+        JTable table = new JTable(tableModel);
+        AccountTables.center(table);
         add(createTopBar(), BorderLayout.NORTH);
-        add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+        add(new JScrollPane(table), BorderLayout.CENTER);
         add(createBottomBar(), BorderLayout.SOUTH);
     }
 

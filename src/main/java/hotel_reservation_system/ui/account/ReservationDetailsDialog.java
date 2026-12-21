@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.JViewport;
 
 import hotel_reservation_system.database.PaymentDAO;
 import hotel_reservation_system.database.ReservationDAO;
@@ -63,15 +64,18 @@ final class ReservationDetailsDialog {
             this.onChanged = onChanged;
 
             setOpaque(false);
-            setLayout(new BorderLayout());
+            setLayout(new BorderLayout(0, 12));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + StyledDialog.SHADOW, 28 + StyledDialog.SHADOW));
+            setDoubleBuffered(true);
+
+            add(StyledDialog.header("Reservation Details", dialog::dispose), BorderLayout.NORTH);
 
             JPanel content = new JPanel();
-            content.setOpaque(false);
+            content.setOpaque(true);
+            content.setBackground(Color.WHITE);
+            content.setDoubleBuffered(true);
             content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
-            content.add(StyledDialog.header("Reservation Details", dialog::dispose));
-            content.add(Box.createRigidArea(new Dimension(0, 12)));
             content.add(infoLabel);
             content.add(Box.createRigidArea(new Dimension(0, 14)));
 
@@ -103,8 +107,13 @@ final class ReservationDetailsDialog {
 
             JScrollPane scrollPane = new JScrollPane(content);
             scrollPane.setBorder(BorderFactory.createEmptyBorder());
-            scrollPane.setOpaque(false);
-            scrollPane.getViewport().setOpaque(false);
+            scrollPane.setOpaque(true);
+            scrollPane.setBackground(Color.WHITE);
+            scrollPane.setDoubleBuffered(true);
+            scrollPane.getViewport().setOpaque(true);
+            scrollPane.getViewport().setBackground(Color.WHITE);
+            scrollPane.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+            scrollPane.getVerticalScrollBar().setUnitIncrement(16);
             scrollPane.setPreferredSize(new Dimension(StyledDialog.CONTENT_WIDTH + 24, 620));
             add(scrollPane, BorderLayout.CENTER);
 
@@ -113,7 +122,8 @@ final class ReservationDetailsDialog {
 
         private JPanel paymentForm() {
             JPanel form = new JPanel();
-            form.setOpaque(false);
+            form.setOpaque(true);
+            form.setBackground(Color.WHITE);
             form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
             form.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -137,7 +147,8 @@ final class ReservationDetailsDialog {
 
         private JPanel serviceForm() {
             JPanel form = new JPanel();
-            form.setOpaque(false);
+            form.setOpaque(true);
+            form.setBackground(Color.WHITE);
             form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
             form.setAlignmentX(LEFT_ALIGNMENT);
 
