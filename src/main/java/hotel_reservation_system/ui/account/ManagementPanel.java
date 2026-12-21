@@ -245,10 +245,10 @@ public class ManagementPanel extends JPanel {
                     }
                 }
                 case "Catalog" -> ManagementDAO.saveCatalog(
-                        text(0), text(1), text(2), new BigDecimal(text(3)), update
+                        updateId(update), text(1), text(2), new BigDecimal(text(3)), update
                 );
                 case "Event areas" -> ManagementDAO.saveEventArea(
-                        text(0),
+                        updateId(update),
                         text(1),
                         Integer.parseInt(text(2)),
                         new BigDecimal(text(3)),
@@ -288,7 +288,18 @@ public class ManagementPanel extends JPanel {
         boolean active = !("false".equalsIgnoreCase(activeText)
                 || "f".equalsIgnoreCase(activeText)
                 || "0".equals(activeText));
-        ManagementDAO.saveUser(text(0), text(1), passwordHash, text(3), active, update);
+        ManagementDAO.saveUser(updateId(update), text(1), passwordHash, text(3), active, update);
+    }
+
+    private String updateId(boolean update) {
+        if (!update) {
+            return "";
+        }
+        int row = table.getSelectedRow();
+        if (row >= 0) {
+            return value(row, 0);
+        }
+        return text(0);
     }
 
     private void deleteSelected() {

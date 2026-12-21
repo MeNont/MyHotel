@@ -3,9 +3,12 @@ CREATE SEQUENCE reservation_id_seq START 1;
 CREATE SEQUENCE reservation_service_id_seq START 1;
 CREATE SEQUENCE event_id_seq START 1;
 CREATE SEQUENCE payment_id_seq START 1;
+CREATE SEQUENCE user_id_seq START 1;
+CREATE SEQUENCE catalog_id_seq START 1;
+CREATE SEQUENCE event_area_id_seq START 1;
 
 CREATE TABLE users(
-	id VARCHAR(8),
+	id VARCHAR(8) DEFAULT ('U' || LPAD(nextval('user_id_seq')::TEXT, 7, '0')),
 	username VARCHAR(20) NOT NULL UNIQUE,
 	password VARCHAR(255) NOT NULL,
 	role VARCHAR(50) NOT NULL,
@@ -107,7 +110,7 @@ CREATE TABLE service_categories(
 );
 
 CREATE TABLE service_catalog(
-	id VARCHAR(8),
+	id VARCHAR(8) DEFAULT ('C' || LPAD(nextval('catalog_id_seq')::TEXT, 7, '0')),
 	category VARCHAR(50) NOT NULL,
 	product VARCHAR(50) NOT NULL,
 	price NUMERIC(10,2) NOT NULL,
@@ -133,7 +136,7 @@ CREATE TABLE reservation_services(
 );
 
 CREATE TABLE event_areas(
-	id VARCHAR(8),
+	id VARCHAR(8) DEFAULT ('A' || LPAD(nextval('event_area_id_seq')::TEXT, 7, '0')),
 	name VARCHAR(50) NOT NULL,
 	capacity SMALLINT NOT NULL,
 	hourly_price NUMERIC(10,2) NOT NULL,

@@ -188,7 +188,7 @@ public class ManagementDAO {
             throws SQLException {
         String sql = update
                 ? "UPDATE service_catalog SET category = ?, product = ?, price = ? WHERE id = ?"
-                : "INSERT INTO service_catalog(id, category, product, price) VALUES (?, ?, ?, ?)";
+                : "INSERT INTO service_catalog(category, product, price) VALUES (?, ?, ?)";
         try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
             if (update) {
                 pstmt.setString(1, category);
@@ -196,10 +196,9 @@ public class ManagementDAO {
                 pstmt.setBigDecimal(3, price);
                 pstmt.setString(4, id);
             } else {
-                pstmt.setString(1, id);
-                pstmt.setString(2, category);
-                pstmt.setString(3, product);
-                pstmt.setBigDecimal(4, price);
+                pstmt.setString(1, category);
+                pstmt.setString(2, product);
+                pstmt.setBigDecimal(3, price);
             }
             pstmt.executeUpdate();
         }
@@ -227,7 +226,7 @@ public class ManagementDAO {
     ) throws SQLException {
         String sql = update
                 ? "UPDATE event_areas SET name = ?, capacity = ?, hourly_price = ?, daily_price = ? WHERE id = ?"
-                : "INSERT INTO event_areas(id, name, capacity, hourly_price, daily_price) VALUES (?, ?, ?, ?, ?)";
+                : "INSERT INTO event_areas(name, capacity, hourly_price, daily_price) VALUES (?, ?, ?, ?)";
         try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
             if (update) {
                 pstmt.setString(1, name);
@@ -236,11 +235,10 @@ public class ManagementDAO {
                 pstmt.setBigDecimal(4, dailyPrice);
                 pstmt.setString(5, id);
             } else {
-                pstmt.setString(1, id);
-                pstmt.setString(2, name);
-                pstmt.setInt(3, capacity);
-                pstmt.setBigDecimal(4, hourlyPrice);
-                pstmt.setBigDecimal(5, dailyPrice);
+                pstmt.setString(1, name);
+                pstmt.setInt(2, capacity);
+                pstmt.setBigDecimal(3, hourlyPrice);
+                pstmt.setBigDecimal(4, dailyPrice);
             }
             pstmt.executeUpdate();
         }
@@ -288,13 +286,12 @@ public class ManagementDAO {
             return;
         }
 
-        String sql = "INSERT INTO users(id, username, password, role, is_active) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users(username, password, role, is_active) VALUES (?, ?, ?, ?)";
         try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
-            pstmt.setString(1, id);
-            pstmt.setString(2, username);
-            pstmt.setString(3, passwordHash);
-            pstmt.setString(4, role);
-            pstmt.setBoolean(5, active);
+            pstmt.setString(1, username);
+            pstmt.setString(2, passwordHash);
+            pstmt.setString(3, role);
+            pstmt.setBoolean(4, active);
             pstmt.executeUpdate();
         }
     }
