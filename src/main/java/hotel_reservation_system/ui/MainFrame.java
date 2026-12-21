@@ -146,8 +146,8 @@ public class MainFrame extends JFrame {
         return Math.max(centeredY, dockedHeroY());
     }
 
-    private void openAccountScreen() {
-        AccountFrame accountFrame = new AccountFrame();
+    private void openAccountScreen(String role) {
+        AccountFrame accountFrame = new AccountFrame(role);
         accountFrame.setVisible(true);
         dispose();
     }

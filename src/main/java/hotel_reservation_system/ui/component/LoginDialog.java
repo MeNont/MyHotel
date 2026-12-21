@@ -31,6 +31,8 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
+import java.util.function.Consumer;
+
 import hotel_reservation_system.menu.Login;
 import hotel_reservation_system.util.UITheme;
 
@@ -43,7 +45,7 @@ public final class LoginDialog {
     private LoginDialog() {
     }
 
-    public static void show(Component parent, Runnable onSuccess) {
+    public static void show(Component parent, Consumer<String> onSuccess) {
         Window owner = ownerOf(parent);
         JDialog dialog = new JDialog(owner, Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);
@@ -88,7 +90,7 @@ public final class LoginDialog {
         private final JPasswordField passwordField;
         private final JButton loginButton;
 
-        private LoginCard(Runnable onClose, Runnable onSuccess) {
+        private LoginCard(Runnable onClose, Consumer<String> onSuccess) {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + SHADOW, 28 + SHADOW));
@@ -118,7 +120,7 @@ public final class LoginDialog {
             add(loginButton);
         }
 
-        private void attemptLogin(Runnable onClose, Runnable onSuccess) {
+        private void attemptLogin(Runnable onClose, Consumer<String> onSuccess) {
             String username = usernameField.getText();
             String password = new String(passwordField.getPassword());
 
@@ -127,9 +129,9 @@ public final class LoginDialog {
                 return;
             }
 
-            boolean loggedIn;
+            String role;
             try {
-                loggedIn = Login.authenticate(username, password);
+                role = Login.loginRole(username, password);
             } catch (RuntimeException ex) {
                 AlertDialog.show(
                         this,
@@ -140,14 +142,14 @@ public final class LoginDialog {
                 return;
             }
 
-            if (!loggedIn) {
+            if (role == null) {
                 AlertDialog.show(this, "Login Failed", "Username or password is incorrect.");
                 return;
             }
 
             onClose.run();
             if (onSuccess != null) {
-                onSuccess.run();
+                onSuccess.accept(role);
             }
         }
 

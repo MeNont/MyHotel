@@ -27,6 +27,13 @@ public class Login {
         return Account.checkPassword(password, hashedPassword);
     }
 
+    public static String loginRole(String username, String password) {
+        if (!authenticate(username, password)) {
+            return null;
+        }
+        return AccountDAO.getAccountRole(username.trim());
+    }
+
     public static void boot() {
         if(loginToAccount()) {
             System.out.println("Login successful!");

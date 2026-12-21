@@ -1,0 +1,165 @@
+package hotel_reservation_system.ui.account;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
+
+import hotel_reservation_system.database.PaymentDAO;
+import hotel_reservation_system.model.PaymentRow;
+import hotel_reservation_system.model.PaymentSummary;
+import hotel_reservation_system.ui.component.AlertDialog;
+
+public class PaymentsPanel extends JPanel {
+
+    private final JTextField reservationField = new JTextField(10);
+    private final JTextField eventField = new JTextField(10);
+    private final JLabel summaryLabel = new JLabel("Summary: ");
+    private final DefaultTableModel tableModel = new DefaultTableModel(
+            new String[] {"ID", "TYPE", "AMOUNT", "COMPLETED AT"}, 0
+    ) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JComboBox<String> typeBox = new JComboBox<>(new String[] {
+            "cash", "credit_card", "bank_transfer"
+    });
+    private final JTextField amountField = new JTextField(8);
+
+    public PaymentsPanel() {
+        setLayout(new BorderLayout(0, 12));
+        setBackground(Color.WHITE);
+        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
+        add(createTopBar(), BorderLayout.NORTH);
+        add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+        add(createBottomBar(), BorderLayout.SOUTH);
+    }
+
+    private JPanel createTopBar() {
+        JPanel top = new JPanel(new BorderLayout(0, 8));
+        top.setOpaque(false);
+
+        JLabel title = new JLabel("Payments");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
+
+        JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        search.setOpaque(false);
+        JButton loadButton = new JButton("Load");
+        loadButton.addActionListener(e -> loadPayments());
+        search.add(new JLabel("Reservation ID"));
+        search.add(reservationField);
+        search.add(new JLabel("Event ID"));
+        search.add(eventField);
+        search.add(loadButton);
+
+        top.add(title, BorderLayout.NORTH);
+        top.add(search, BorderLayout.CENTER);
+        top.add(summaryLabel, BorderLayout.SOUTH);
+        return top;
+    }
+
+    private JPanel createBottomBar() {
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        bottom.setOpaque(false);
+        JButton addButton = new JButton("Add Payment");
+        addButton.addActionListener(e -> addPayment());
+        bottom.add(new JLabel("Type"));
+        bottom.add(typeBox);
+        bottom.add(new JLabel("Amount"));
+        bottom.add(amountField);
+        bottom.add(addButton);
+        return bottom;
+    }
+
+    private void loadPayments() {
+        String reservationId = reservationField.getText().trim();
+        String eventId = eventField.getText().trim();
+        if (reservationId.isEmpty() == eventId.isEmpty()) {
+            showError("Enter either a reservation ID or an event ID.");
+            return;
+        }
+
+        try {
+            tableModel.setRowCount(0);
+            List<PaymentRow> rows = reservationId.isEmpty()
+                    ? PaymentDAO.listForEvent(eventId)
+                    : PaymentDAO.listForReservation(reservationId);
+            for (PaymentRow row : rows) {
+                tableModel.addRow(new Object[] {
+                        row.id(),
+                        row.type(),
+                        row.amount(),
+                        row.completedAt()
+                });
+            }
+
+            if (reservationId.isEmpty()) {
+                summaryLabel.setText("Summary: event payments");
+            } else {
+                PaymentSummary summary = PaymentDAO.reservationSummary(reservationId);
+                summaryLabel.setText(
+                        "Room: " + summary.roomPrice()
+                                + "   Services: " + summary.serviceTotal()
+                                + "   Paid: " + summary.paid()
+                                + "   Remaining: " + summary.remaining()
+                );
+            }
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void addPayment() {
+        String reservationId = reservationField.getText().trim();
+        String eventId = eventField.getText().trim();
+        if (reservationId.isEmpty() == eventId.isEmpty()) {
+            showError("Enter either a reservation ID or an event ID.");
+            return;
+        }
+
+        BigDecimal amount;
+        try {
+            amount = new BigDecimal(amountField.getText().trim());
+        } catch (NumberFormatException e) {
+            showError("Amount must be a number.");
+            return;
+        }
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            showError("Amount must be greater than zero.");
+            return;
+        }
+
+        try {
+            PaymentDAO.addPayment(
+                    reservationId.isEmpty() ? null : reservationId,
+                    eventId.isEmpty() ? null : eventId,
+                    (String) typeBox.getSelectedItem(),
+                    amount
+            );
+            amountField.setText("");
+            loadPayments();
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void showError(String message) {
+        AlertDialog.show(this, "Payments", message, new Color(184, 72, 64));
+    }
+}

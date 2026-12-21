@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import hotel_reservation_system.model.RoomModel;
+import hotel_reservation_system.model.RoomStatusRow;
 
 public class RoomDAO {
 
@@ -102,5 +103,50 @@ public class RoomDAO {
         }
 
         return null;
+    }
+
+    public static List<RoomStatusRow> listRooms(String status, String floor) throws SQLException {
+        List<RoomStatusRow> rows = new ArrayList<>();
+        String sql = """
+            SELECT r.number, r.floor, r.type_id, rc.display_name, r.status
+            FROM rooms r
+            JOIN room_types rt ON rt.id = r.type_id
+            JOIN room_categories rc ON rc.code = rt.category_code
+            WHERE (? = '' OR r.status = ?)
+              AND (? = '' OR r.floor = ?)
+            ORDER BY r.floor, r.number;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, status);
+            pstmt.setString(2, status);
+            pstmt.setString(3, floor);
+            pstmt.setString(4, floor);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RoomStatusRow(
+                            rs.getString("number"),
+                            rs.getString("floor"),
+                            rs.getString("type_id"),
+                            rs.getString("display_name"),
+                            rs.getString("status")
+                    ));
+                }
+            }
+        }
+
+        return rows;
+    }
+
+    public static void updateStatus(String roomNumber, String status) throws SQLException {
+        String sql = "UPDATE rooms SET status = ? WHERE number = ?";
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, status);
+            pstmt.setString(2, roomNumber);
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("Room not found.");
+            }
+        }
     }
 }
