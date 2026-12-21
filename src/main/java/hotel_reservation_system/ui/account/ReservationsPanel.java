@@ -9,6 +9,7 @@ import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -37,8 +38,10 @@ public class ReservationsPanel extends JPanel {
     };
     private final JTable table = new JTable(tableModel);
     private final List<ReservationRow> rows = new ArrayList<>();
+    private final Consumer<String> onListPayments;
 
-    public ReservationsPanel() {
+    public ReservationsPanel(Consumer<String> onListPayments) {
+        this.onListPayments = onListPayments;
         setLayout(new BorderLayout(0, 12));
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
@@ -86,7 +89,7 @@ public class ReservationsPanel extends JPanel {
                     return;
                 }
             }
-            ReservationDetailsDialog.show(this, reservation, this::loadReservations);
+            ReservationDetailsDialog.show(this, reservation, this::loadReservations, onListPayments);
         } catch (SQLException e) {
             showError(e.getMessage());
         }
@@ -139,7 +142,7 @@ public class ReservationsPanel extends JPanel {
             return;
         }
         table.setRowSelectionInterval(row, row);
-        ReservationDetailsDialog.show(this, rows.get(row), this::loadReservations);
+        ReservationDetailsDialog.show(this, rows.get(row), this::loadReservations, onListPayments);
     }
 
     private void showError(String message) {

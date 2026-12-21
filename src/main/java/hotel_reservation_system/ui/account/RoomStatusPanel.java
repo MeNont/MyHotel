@@ -150,9 +150,16 @@ public class RoomStatusPanel extends JPanel {
         MouseAdapter clickListener = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (onRoomClicked != null) {
-                    onRoomClicked.accept(room.number());
-                }
+                RoomDetailsDialog.show(
+                        RoomStatusPanel.this,
+                        room,
+                        RoomStatusPanel.this::reload,
+                        () -> {
+                            if (onRoomClicked != null) {
+                                onRoomClicked.accept(room.number());
+                            }
+                        }
+                );
             }
         };
         tile.addMouseListener(clickListener);

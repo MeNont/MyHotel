@@ -27,7 +27,8 @@ public class AccountFrame extends JFrame {
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
-    private final ReservationsPanel reservationsPanel = new ReservationsPanel();
+    private final PaymentsPanel paymentsPanel = new PaymentsPanel();
+    private final ReservationsPanel reservationsPanel;
     private final RoomStatusPanel roomStatusPanel;
 
     public AccountFrame(String role) {
@@ -38,6 +39,7 @@ public class AccountFrame extends JFrame {
         getContentPane().setBackground(Color.WHITE);
         setLayout(new BorderLayout());
 
+        reservationsPanel = new ReservationsPanel(this::openReservationPayments);
         roomStatusPanel = new RoomStatusPanel(this::openRoomReservation);
 
         pages.setBackground(Color.WHITE);
@@ -45,7 +47,7 @@ public class AccountFrame extends JFrame {
         pages.add(roomStatusPanel, "Room Status");
         pages.add(new GuestsPanel(), "Guests");
         pages.add(new ServicesPanel(), "Services");
-        pages.add(new PaymentsPanel(), "Payments");
+        pages.add(paymentsPanel, "Payments");
         pages.add(new EventsPanel(), "Events");
 
         boolean managerOrAdmin = "manager".equals(role) || "admin".equals(role);
@@ -130,6 +132,11 @@ public class AccountFrame extends JFrame {
     private void openRoomReservation(String roomNumber) {
         cardLayout.show(pages, "Reservations");
         reservationsPanel.openCurrentForRoom(roomNumber);
+    }
+
+    private void openReservationPayments(String reservationId) {
+        cardLayout.show(pages, "Payments");
+        paymentsPanel.showReservation(reservationId);
     }
 
     private void logout() {

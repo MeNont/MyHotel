@@ -16,6 +16,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -88,7 +89,7 @@ public final class StyledDialog {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.setAlignmentX(Component.LEFT_ALIGNMENT);
-        header.setMaximumSize(new Dimension(CONTENT_WIDTH, 32));
+        fit(header, 32);
 
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
@@ -136,15 +137,42 @@ public final class StyledDialog {
                 BorderFactory.createLineBorder(new Color(220, 220, 220)),
                 BorderFactory.createEmptyBorder(8, 12, 8, 12)
         ));
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
-        field.setPreferredSize(new Dimension(CONTENT_WIDTH, 40));
-        field.setMaximumSize(new Dimension(CONTENT_WIDTH, 40));
+        fit(field, 40);
         return field;
     }
 
     public static void sizeButton(RoundedButton button) {
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-        button.setMaximumSize(new Dimension(CONTENT_WIDTH, 44));
-        button.setPreferredSize(new Dimension(CONTENT_WIDTH, 44));
+        fit(button, 44);
+    }
+
+    public static void fit(JComponent component, int height) {
+        Dimension size = new Dimension(CONTENT_WIDTH, height);
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        component.setPreferredSize(size);
+        component.setMinimumSize(size);
+        component.setMaximumSize(size);
+    }
+
+    public static void fitCombo(JComboBox<?> comboBox) {
+        fit(comboBox, 36);
+    }
+
+    public static void fitLabel(JLabel label) {
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        int height = Math.max(20, label.getPreferredSize().height);
+        Dimension size = new Dimension(CONTENT_WIDTH, height);
+        label.setPreferredSize(size);
+        label.setMinimumSize(new Dimension(CONTENT_WIDTH, height));
+        label.setMaximumSize(new Dimension(CONTENT_WIDTH, Integer.MAX_VALUE));
+    }
+
+    public static int cardWidth() {
+        return CONTENT_WIDTH + 28 + 28 + SHADOW;
+    }
+
+    public static void lockCardWidth(JPanel card) {
+        card.setPreferredSize(new Dimension(cardWidth(), card.getPreferredSize().height));
+        card.setMinimumSize(new Dimension(cardWidth(), 0));
+        card.setMaximumSize(new Dimension(cardWidth(), Integer.MAX_VALUE));
     }
 }

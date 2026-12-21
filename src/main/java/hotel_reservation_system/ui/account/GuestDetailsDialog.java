@@ -43,11 +43,17 @@ final class GuestDetailsDialog {
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + StyledDialog.SHADOW, 28 + StyledDialog.SHADOW));
 
+            JLabel nameLabel = StyledDialog.bodyLabel(guest.name() + " " + guest.surname());
+            JLabel nationalIdLabel = StyledDialog.bodyLabel("National ID: " + guest.nationalId());
+            StyledDialog.fitLabel(nameLabel);
+            StyledDialog.fitLabel(nationalIdLabel);
+            StyledDialog.fitLabel(reservationsLabel);
+
             add(StyledDialog.header("Guest Details", dialog::dispose));
             add(Box.createRigidArea(new Dimension(0, 12)));
-            add(StyledDialog.bodyLabel(guest.name() + " " + guest.surname()));
+            add(nameLabel);
             add(Box.createRigidArea(new Dimension(0, 4)));
-            add(StyledDialog.bodyLabel("National ID: " + guest.nationalId()));
+            add(nationalIdLabel);
             add(Box.createRigidArea(new Dimension(0, 16)));
 
             phoneField.setText(guest.phone() == null ? "" : guest.phone());
@@ -69,6 +75,7 @@ final class GuestDetailsDialog {
             add(updateButton);
 
             loadReservations(guest.id());
+            StyledDialog.lockCardWidth(this);
         }
 
         private void loadReservations(String guestId) {
@@ -78,11 +85,12 @@ final class GuestDetailsDialog {
                     reservationsLabel.setText("Reservations: none");
                 } else {
                     reservationsLabel.setText("<html><body style='width:"
-                            + StyledDialog.CONTENT_WIDTH
+                            + (StyledDialog.CONTENT_WIDTH - 8)
                             + "px'>Reservations: "
                             + String.join(", ", ids)
                             + "</body></html>");
                 }
+                StyledDialog.fitLabel(reservationsLabel);
             } catch (SQLException e) {
                 AlertDialog.show(this, "Guest Details", e.getMessage(), new Color(184, 72, 64));
             }
@@ -103,6 +111,13 @@ final class GuestDetailsDialog {
             } catch (SQLException e) {
                 AlertDialog.show(this, "Guest Details", e.getMessage(), new Color(184, 72, 64));
             }
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            size.width = StyledDialog.cardWidth();
+            return size;
         }
 
         @Override

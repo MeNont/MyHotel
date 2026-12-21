@@ -54,6 +54,14 @@ final class AddGuestDialog {
             StyledDialog.sizeButton(addButton);
             addButton.addActionListener(e -> submit(dialog, reservationId, onAdded));
             add(addButton);
+            StyledDialog.lockCardWidth(this);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            size.width = StyledDialog.cardWidth();
+            return size;
         }
 
         private void addField(String label, JTextField field) {

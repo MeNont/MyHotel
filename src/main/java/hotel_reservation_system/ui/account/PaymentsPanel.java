@@ -53,6 +53,12 @@ public class PaymentsPanel extends JPanel {
         add(createBottomBar(), BorderLayout.SOUTH);
     }
 
+    public void showReservation(String reservationId) {
+        reservationField.setText(reservationId);
+        eventField.setText("");
+        loadPayments();
+    }
+
     private JPanel createTopBar() {
         JPanel top = new JPanel(new BorderLayout(0, 8));
         top.setOpaque(false);
