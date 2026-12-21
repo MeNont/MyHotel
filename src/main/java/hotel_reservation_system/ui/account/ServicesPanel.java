@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,6 +20,7 @@ import hotel_reservation_system.database.ServiceDAO;
 import hotel_reservation_system.model.CatalogItem;
 import hotel_reservation_system.model.ServiceOrderRow;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.RoundedButton;
 
 public class ServicesPanel extends JPanel {
 
@@ -57,7 +57,7 @@ public class ServicesPanel extends JPanel {
 
         JPanel search = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         search.setOpaque(false);
-        JButton loadButton = new JButton("Load");
+        RoundedButton loadButton = new RoundedButton("Load");
         loadButton.addActionListener(e -> loadServices());
         search.add(new JLabel("Reservation ID"));
         search.add(reservationField);
@@ -71,7 +71,7 @@ public class ServicesPanel extends JPanel {
     private JPanel createBottomBar() {
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bottom.setOpaque(false);
-        JButton addButton = new JButton("Add Service");
+        RoundedButton addButton = new RoundedButton("Add Service");
         addButton.addActionListener(e -> addService());
         bottom.add(new JLabel("Catalog"));
         bottom.add(catalogBox);

@@ -234,6 +234,7 @@ public class ReservationDAO {
                OR r.id ILIKE ?
                OR g.name ILIKE ?
                OR g.surname ILIKE ?
+               OR r.room_number ILIKE ?
             ORDER BY r.created_at DESC;
         """;
 
@@ -242,24 +243,74 @@ public class ReservationDAO {
             pstmt.setString(2, pattern);
             pstmt.setString(3, pattern);
             pstmt.setString(4, pattern);
+            pstmt.setString(5, pattern);
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    rows.add(new ReservationRow(
-                            rs.getString("id"),
-                            rs.getString("name") + " " + rs.getString("surname"),
-                            rs.getString("room_number"),
-                            rs.getObject("check_in", LocalDate.class),
-                            rs.getObject("check_out", LocalDate.class),
-                            rs.getInt("guest_count"),
-                            rs.getBigDecimal("price"),
-                            rs.getString("status")
-                    ));
+                    rows.add(readRow(rs));
                 }
             }
         }
 
         return rows;
+    }
+
+    public static ReservationRow findById(String reservationId) throws SQLException {
+        String sql = """
+            SELECT r.id, g.name, g.surname, r.room_number, r.check_in, r.check_out,
+                   r.guest_count, r.price, r.status
+            FROM reservations r
+            JOIN guests g ON g.id = r.guest_id
+            WHERE r.id = ?;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, reservationId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return readRow(rs);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static ReservationRow findCurrentByRoom(String roomNumber) throws SQLException {
+        String sql = """
+            SELECT r.id, g.name, g.surname, r.room_number, r.check_in, r.check_out,
+                   r.guest_count, r.price, r.status
+            FROM reservations r
+            JOIN guests g ON g.id = r.guest_id
+            WHERE r.room_number = ?
+              AND r.status IN ('pending', 'confirmed', 'checked_in')
+            ORDER BY CASE r.status WHEN 'checked_in' THEN 0 ELSE 1 END, r.check_in
+            LIMIT 1;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, roomNumber);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return readRow(rs);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static ReservationRow readRow(ResultSet rs) throws SQLException {
+        return new ReservationRow(
+                rs.getString("id"),
+                rs.getString("name") + " " + rs.getString("surname"),
+                rs.getString("room_number"),
+                rs.getObject("check_in", LocalDate.class),
+                rs.getObject("check_out", LocalDate.class),
+                rs.getInt("guest_count"),
+                rs.getBigDecimal("price"),
+                rs.getString("status")
+        );
     }
 
     public static void changeStatus(String reservationId, String newStatus) throws SQLException {

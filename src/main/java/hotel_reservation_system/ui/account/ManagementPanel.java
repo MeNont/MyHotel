@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -24,6 +23,7 @@ import javax.swing.table.DefaultTableModel;
 
 import hotel_reservation_system.database.ManagementDAO;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.util.Account;
 
 public class ManagementPanel extends JPanel {
@@ -92,7 +92,7 @@ public class ManagementPanel extends JPanel {
     }
 
     private void addSectionButton(String name) {
-        JButton button = new JButton(name);
+        RoundedButton button = new RoundedButton(name);
         button.addActionListener(e -> showSection(name));
         sectionBar.add(button);
     }
@@ -100,9 +100,9 @@ public class ManagementPanel extends JPanel {
     private JPanel createActionBar() {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         actions.setOpaque(false);
-        JButton addButton = new JButton("Add");
-        JButton updateButton = new JButton("Update");
-        JButton deleteButton = new JButton("Delete");
+        RoundedButton addButton = new RoundedButton("Add");
+        RoundedButton updateButton = new RoundedButton("Update");
+        RoundedButton deleteButton = new RoundedButton("Delete");
         addButton.addActionListener(e -> save(false));
         updateButton.addActionListener(e -> save(true));
         deleteButton.addActionListener(e -> deleteSelected());

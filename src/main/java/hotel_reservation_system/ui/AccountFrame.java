@@ -9,7 +9,6 @@ import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,12 +20,15 @@ import hotel_reservation_system.ui.account.PaymentsPanel;
 import hotel_reservation_system.ui.account.ReservationsPanel;
 import hotel_reservation_system.ui.account.RoomStatusPanel;
 import hotel_reservation_system.ui.account.ServicesPanel;
+import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.util.UITheme;
 
 public class AccountFrame extends JFrame {
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
+    private final ReservationsPanel reservationsPanel = new ReservationsPanel();
+    private final RoomStatusPanel roomStatusPanel;
 
     public AccountFrame(String role) {
         setTitle("Hotel Reservation System");
@@ -36,9 +38,11 @@ public class AccountFrame extends JFrame {
         getContentPane().setBackground(Color.WHITE);
         setLayout(new BorderLayout());
 
+        roomStatusPanel = new RoomStatusPanel(this::openRoomReservation);
+
         pages.setBackground(Color.WHITE);
-        pages.add(new ReservationsPanel(), "Reservations");
-        pages.add(new RoomStatusPanel(), "Room Status");
+        pages.add(reservationsPanel, "Reservations");
+        pages.add(roomStatusPanel, "Room Status");
         pages.add(new GuestsPanel(), "Guests");
         pages.add(new ServicesPanel(), "Services");
         pages.add(new PaymentsPanel(), "Payments");
@@ -91,9 +95,8 @@ public class AccountFrame extends JFrame {
 
         sidebar.add(Box.createVerticalGlue());
 
-        JButton logoutButton = new JButton("Log out");
-        logoutButton.setAlignmentX(LEFT_ALIGNMENT);
-        logoutButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        RoundedButton logoutButton = new RoundedButton("Log out");
+        stretchSidebarButton(logoutButton);
         logoutButton.addActionListener(e -> logout());
         sidebar.add(logoutButton);
 
@@ -101,12 +104,32 @@ public class AccountFrame extends JFrame {
     }
 
     private void addPageButton(JPanel sidebar, String pageName) {
-        JButton button = new JButton(pageName);
-        button.setAlignmentX(LEFT_ALIGNMENT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        button.addActionListener(e -> cardLayout.show(pages, pageName));
+        RoundedButton button = new RoundedButton(pageName);
+        stretchSidebarButton(button);
+        button.addActionListener(e -> showPage(pageName));
         sidebar.add(button);
         sidebar.add(Box.createRigidArea(new Dimension(0, 8)));
+    }
+
+    private void stretchSidebarButton(RoundedButton button) {
+        button.setAlignmentX(LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        button.setPreferredSize(new Dimension(188, 44));
+        button.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+    }
+
+    private void showPage(String pageName) {
+        if ("Reservations".equals(pageName)) {
+            reservationsPanel.reload();
+        } else if ("Room Status".equals(pageName)) {
+            roomStatusPanel.reload();
+        }
+        cardLayout.show(pages, pageName);
+    }
+
+    private void openRoomReservation(String roomNumber) {
+        cardLayout.show(pages, "Reservations");
+        reservationsPanel.openCurrentForRoom(roomNumber);
     }
 
     private void logout() {

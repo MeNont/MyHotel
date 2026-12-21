@@ -11,7 +11,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -24,6 +23,7 @@ import hotel_reservation_system.database.EventDAO;
 import hotel_reservation_system.model.EventAreaOption;
 import hotel_reservation_system.model.EventBookingRow;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.RoundedButton;
 
 public class EventsPanel extends JPanel {
 
@@ -67,7 +67,7 @@ public class EventsPanel extends JPanel {
     private JPanel createForm() {
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
         form.setOpaque(false);
-        JButton createButton = new JButton("Create Event");
+        RoundedButton createButton = new RoundedButton("Create Event");
         createButton.addActionListener(e -> createBooking());
 
         form.add(new JLabel("Area"));

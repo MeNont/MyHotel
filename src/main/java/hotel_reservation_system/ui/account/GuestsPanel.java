@@ -4,11 +4,13 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -20,12 +22,13 @@ import javax.swing.table.DefaultTableModel;
 import hotel_reservation_system.database.GuestDAO;
 import hotel_reservation_system.model.GuestModel;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.RoundedButton;
 
 public class GuestsPanel extends JPanel {
 
     private final JTextField searchField = new JTextField(16);
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[] {"ID", "NATIONAL ID", "NAME", "SURNAME", "PHONE", "EMAIL"}, 0
+            new String[] {"ID", "NATIONAL ID", "NAME", "SURNAME", "PHONE", "EMAIL", ""}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -33,9 +36,7 @@ public class GuestsPanel extends JPanel {
         }
     };
     private final JTable table = new JTable(tableModel);
-    private final JTextField phoneField = new JTextField(12);
-    private final JTextField emailField = new JTextField(14);
-    private final JLabel reservationsLabel = new JLabel("Reservations: ");
+    private final List<GuestModel> guests = new ArrayList<>();
 
     public GuestsPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -43,15 +44,21 @@ public class GuestsPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         add(createTopBar(), BorderLayout.NORTH);
-        table.setRowHeight(28);
+        table.setRowHeight(48);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                showSelectedGuest();
+        table.getColumnModel().getColumn(6).setCellRenderer(new DetailsButtonRenderer());
+        table.getColumnModel().getColumn(6).setPreferredWidth(140);
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = table.rowAtPoint(e.getPoint());
+                int column = table.columnAtPoint(e.getPoint());
+                if (column == 6 && row >= 0) {
+                    openDetails(row);
+                }
             }
         });
         add(new JScrollPane(table), BorderLayout.CENTER);
-        add(createBottomBar(), BorderLayout.SOUTH);
 
         loadGuests();
     }
@@ -65,7 +72,7 @@ public class GuestsPanel extends JPanel {
 
         JPanel search = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         search.setOpaque(false);
-        JButton searchButton = new JButton("Search");
+        RoundedButton searchButton = new RoundedButton("Search");
         searchButton.addActionListener(e -> loadGuests());
         search.add(searchField);
         search.add(searchButton);
@@ -75,29 +82,11 @@ public class GuestsPanel extends JPanel {
         return top;
     }
 
-    private JPanel createBottomBar() {
-        JPanel bottom = new JPanel(new BorderLayout(0, 8));
-        bottom.setOpaque(false);
-
-        JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        form.setOpaque(false);
-        JButton updateButton = new JButton("Update Contact");
-        updateButton.addActionListener(e -> updateContact());
-        form.add(new JLabel("Phone"));
-        form.add(phoneField);
-        form.add(new JLabel("Email"));
-        form.add(emailField);
-        form.add(updateButton);
-
-        bottom.add(form, BorderLayout.NORTH);
-        bottom.add(reservationsLabel, BorderLayout.SOUTH);
-        return bottom;
-    }
-
     private void loadGuests() {
         try {
             tableModel.setRowCount(0);
-            List<GuestModel> guests = GuestDAO.search(searchField.getText());
+            guests.clear();
+            guests.addAll(GuestDAO.search(searchField.getText()));
             for (GuestModel guest : guests) {
                 tableModel.addRow(new Object[] {
                         guest.id(),
@@ -105,58 +94,21 @@ public class GuestsPanel extends JPanel {
                         guest.name(),
                         guest.surname(),
                         guest.phone(),
-                        guest.email()
+                        guest.email(),
+                        "Details"
                 });
             }
-            reservationsLabel.setText("Reservations: ");
         } catch (SQLException e) {
             showError(e.getMessage());
         }
     }
 
-    private void showSelectedGuest() {
-        int row = table.getSelectedRow();
-        if (row < 0) {
+    private void openDetails(int row) {
+        if (row < 0 || row >= guests.size()) {
             return;
         }
-
-        phoneField.setText(value(row, 4));
-        emailField.setText(value(row, 5));
-
-        try {
-            List<String> ids = GuestDAO.reservationIds(value(row, 0));
-            if (ids.isEmpty()) {
-                reservationsLabel.setText("Reservations: none");
-            } else {
-                reservationsLabel.setText("Reservations: " + String.join(", ", ids));
-            }
-        } catch (SQLException e) {
-            showError(e.getMessage());
-        }
-    }
-
-    private void updateContact() {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            showError("Select a guest first.");
-            return;
-        }
-        if (phoneField.getText().isBlank()) {
-            showError("Phone is required.");
-            return;
-        }
-
-        try {
-            GuestDAO.updateContact(value(row, 0), phoneField.getText().trim(), emailField.getText().trim());
-            loadGuests();
-        } catch (SQLException e) {
-            showError(e.getMessage());
-        }
-    }
-
-    private String value(int row, int column) {
-        Object value = tableModel.getValueAt(row, column);
-        return value == null ? "" : value.toString();
+        table.setRowSelectionInterval(row, row);
+        GuestDetailsDialog.show(this, guests.get(row), this::loadGuests);
     }
 
     private void showError(String message) {

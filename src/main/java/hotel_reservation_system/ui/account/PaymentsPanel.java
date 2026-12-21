@@ -9,7 +9,6 @@ import java.sql.SQLException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -22,6 +21,7 @@ import hotel_reservation_system.database.PaymentDAO;
 import hotel_reservation_system.model.PaymentRow;
 import hotel_reservation_system.model.PaymentSummary;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.RoundedButton;
 
 public class PaymentsPanel extends JPanel {
 
@@ -60,7 +60,7 @@ public class PaymentsPanel extends JPanel {
 
         JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
         search.setOpaque(false);
-        JButton loadButton = new JButton("Load");
+        RoundedButton loadButton = new RoundedButton("Load");
         loadButton.addActionListener(e -> loadPayments());
         search.add(new JLabel("Reservation ID"));
         search.add(reservationField);
@@ -77,7 +77,7 @@ public class PaymentsPanel extends JPanel {
     private JPanel createBottomBar() {
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bottom.setOpaque(false);
-        JButton addButton = new JButton("Add Payment");
+        RoundedButton addButton = new RoundedButton("Add Payment");
         addButton.addActionListener(e -> addPayment());
         bottom.add(new JLabel("Type"));
         bottom.add(typeBox);
