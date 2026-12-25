@@ -177,7 +177,7 @@ public class ManagementDAO {
     }
 
     public static List<String[]> listCatalog() throws SQLException {
-        return query("SELECT id, category, product, price FROM service_catalog ORDER BY id", 4);
+        return query("SELECT id, category, product, price FROM service_catalog ORDER BY category, product, id", 4);
     }
 
     public static void deleteCatalog(String id) throws SQLException {

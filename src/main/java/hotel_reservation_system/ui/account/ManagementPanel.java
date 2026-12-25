@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -35,6 +36,7 @@ public class ManagementPanel extends JPanel {
     private final JPanel sectionBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private final JPanel formPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private final List<JTextField> fields = new ArrayList<>();
+    private final JComboBox<String> catalogCategoryBox = new JComboBox<>();
     private final DefaultTableModel tableModel = new DefaultTableModel() {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -124,7 +126,7 @@ public class ManagementPanel extends JPanel {
             case "Rooms" -> addFields("Number", "Floor", "Type ID", "Status");
             case "Campaigns" -> addFields("ID", "Room type", "Type", "Discount", "Start", "End");
             case "Service categories" -> addFields("Category");
-            case "Catalog" -> addFields("ID", "Category", "Product", "Price");
+            case "Catalog" -> addCatalogFields();
             case "Event areas" -> addFields("ID", "Name", "Capacity", "Hourly price", "Daily price");
             case "Users" -> addFields("ID", "Username", "Password", "Role", "Active");
             default -> {
@@ -143,6 +145,21 @@ public class ManagementPanel extends JPanel {
             formPanel.add(new JLabel(label));
             formPanel.add(field);
         }
+    }
+
+    private void addCatalogFields() {
+        addFields("ID");
+        formPanel.add(new JLabel("Category"));
+        catalogCategoryBox.removeAllItems();
+        try {
+            for (String[] row : ManagementDAO.listServiceCategories()) {
+                catalogCategoryBox.addItem(row[0]);
+            }
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+        formPanel.add(catalogCategoryBox);
+        addFields("Product", "Price");
     }
 
     private void loadTable() {
@@ -209,6 +226,14 @@ public class ManagementPanel extends JPanel {
             return;
         }
 
+        if ("Catalog".equals(section)) {
+            fields.get(0).setText(value(row, 0));
+            catalogCategoryBox.setSelectedItem(value(row, 1));
+            fields.get(1).setText(value(row, 2));
+            fields.get(2).setText(value(row, 3));
+            return;
+        }
+
         int count = Math.min(fields.size(), tableModel.getColumnCount());
         for (int i = 0; i < count; i++) {
             fields.get(i).setText(value(row, i));
@@ -245,7 +270,11 @@ public class ManagementPanel extends JPanel {
                     }
                 }
                 case "Catalog" -> ManagementDAO.saveCatalog(
-                        updateId(update), text(1), text(2), new BigDecimal(text(3)), update
+                        updateId(update),
+                        catalogCategory(),
+                        text(1),
+                        new BigDecimal(text(2)),
+                        update
                 );
                 case "Event areas" -> ManagementDAO.saveEventArea(
                         updateId(update),
@@ -338,6 +367,14 @@ public class ManagementPanel extends JPanel {
 
     private String text(int index) {
         return fields.get(index).getText().trim();
+    }
+
+    private String catalogCategory() throws SQLException {
+        Object selected = catalogCategoryBox.getSelectedItem();
+        if (selected == null || selected.toString().isBlank()) {
+            throw new SQLException("Select a category.");
+        }
+        return selected.toString();
     }
 
     private String value(int row, int column) {

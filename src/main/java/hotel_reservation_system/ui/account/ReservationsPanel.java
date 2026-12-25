@@ -38,12 +38,10 @@ public class ReservationsPanel extends JPanel {
     };
     private final JTable table = new JTable(tableModel);
     private final List<ReservationRow> rows = new ArrayList<>();
-    private final Consumer<String> onListPayments;
-    private final Consumer<String> onListServices;
+    private final Consumer<ReservationRow> onOpenDetails;
 
-    public ReservationsPanel(Consumer<String> onListPayments, Consumer<String> onListServices) {
-        this.onListPayments = onListPayments;
-        this.onListServices = onListServices;
+    public ReservationsPanel(Consumer<ReservationRow> onOpenDetails) {
+        this.onOpenDetails = onOpenDetails;
         setLayout(new BorderLayout(0, 12));
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
@@ -91,9 +89,7 @@ public class ReservationsPanel extends JPanel {
                     return;
                 }
             }
-            ReservationDetailsDialog.show(
-                    this, reservation, this::loadReservations, onListPayments, onListServices
-            );
+            openDetails(reservation);
         } catch (SQLException e) {
             showError(e.getMessage());
         }
@@ -146,9 +142,13 @@ public class ReservationsPanel extends JPanel {
             return;
         }
         table.setRowSelectionInterval(row, row);
-        ReservationDetailsDialog.show(
-                this, rows.get(row), this::loadReservations, onListPayments, onListServices
-        );
+        openDetails(rows.get(row));
+    }
+
+    private void openDetails(ReservationRow reservation) {
+        if (onOpenDetails != null) {
+            onOpenDetails.accept(reservation);
+        }
     }
 
     private void showError(String message) {

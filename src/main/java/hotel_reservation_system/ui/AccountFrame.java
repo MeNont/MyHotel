@@ -13,13 +13,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import hotel_reservation_system.model.ReservationRow;
 import hotel_reservation_system.ui.account.EventsPanel;
 import hotel_reservation_system.ui.account.GuestsPanel;
 import hotel_reservation_system.ui.account.ManagementPanel;
-import hotel_reservation_system.ui.account.PaymentsPanel;
+import hotel_reservation_system.ui.account.ReservationDetailsPanel;
 import hotel_reservation_system.ui.account.ReservationsPanel;
 import hotel_reservation_system.ui.account.RoomStatusPanel;
-import hotel_reservation_system.ui.account.ServicesPanel;
 import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.util.UITheme;
 
@@ -27,9 +27,8 @@ public class AccountFrame extends JFrame {
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
-    private final PaymentsPanel paymentsPanel = new PaymentsPanel();
-    private final ServicesPanel servicesPanel = new ServicesPanel();
     private final ReservationsPanel reservationsPanel;
+    private final ReservationDetailsPanel detailsPanel;
     private final RoomStatusPanel roomStatusPanel;
 
     public AccountFrame(String role) {
@@ -40,15 +39,15 @@ public class AccountFrame extends JFrame {
         getContentPane().setBackground(Color.WHITE);
         setLayout(new BorderLayout());
 
-        reservationsPanel = new ReservationsPanel(this::openReservationPayments, this::openReservationServices);
+        reservationsPanel = new ReservationsPanel(this::openReservationDetails);
+        detailsPanel = new ReservationDetailsPanel(this::showReservations, reservationsPanel::reload);
         roomStatusPanel = new RoomStatusPanel(this::openRoomReservation);
 
         pages.setBackground(Color.WHITE);
         pages.add(reservationsPanel, "Reservations");
+        pages.add(detailsPanel, "Reservation Details");
         pages.add(roomStatusPanel, "Room Status");
         pages.add(new GuestsPanel(), "Guests");
-        pages.add(servicesPanel, "Services");
-        pages.add(paymentsPanel, "Payments");
         pages.add(new EventsPanel(), "Events");
 
         boolean managerOrAdmin = "manager".equals(role) || "admin".equals(role);
@@ -89,8 +88,6 @@ public class AccountFrame extends JFrame {
         addPageButton(sidebar, "Reservations");
         addPageButton(sidebar, "Room Status");
         addPageButton(sidebar, "Guests");
-        addPageButton(sidebar, "Services");
-        addPageButton(sidebar, "Payments");
         addPageButton(sidebar, "Events");
         if (managerOrAdmin) {
             addPageButton(sidebar, "Management");
@@ -123,26 +120,27 @@ public class AccountFrame extends JFrame {
 
     private void showPage(String pageName) {
         if ("Reservations".equals(pageName)) {
-            reservationsPanel.reload();
-        } else if ("Room Status".equals(pageName)) {
+            showReservations();
+            return;
+        }
+        if ("Room Status".equals(pageName)) {
             roomStatusPanel.reload();
         }
         cardLayout.show(pages, pageName);
     }
 
-    private void openRoomReservation(String roomNumber) {
+    private void showReservations() {
+        reservationsPanel.reload();
         cardLayout.show(pages, "Reservations");
+    }
+
+    private void openRoomReservation(String roomNumber) {
         reservationsPanel.openCurrentForRoom(roomNumber);
     }
 
-    private void openReservationPayments(String reservationId) {
-        cardLayout.show(pages, "Payments");
-        paymentsPanel.showReservation(reservationId);
-    }
-
-    private void openReservationServices(String reservationId) {
-        cardLayout.show(pages, "Services");
-        servicesPanel.showReservation(reservationId);
+    private void openReservationDetails(ReservationRow reservation) {
+        detailsPanel.showReservation(reservation);
+        cardLayout.show(pages, "Reservation Details");
     }
 
     private void logout() {

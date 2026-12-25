@@ -2,20 +2,27 @@ package hotel_reservation_system.ui.account;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import hotel_reservation_system.database.EventDAO;
+import hotel_reservation_system.database.PaymentDAO;
 import hotel_reservation_system.model.EventBookingRow;
+import hotel_reservation_system.model.PaymentRow;
 import hotel_reservation_system.ui.component.AlertDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
 
@@ -29,16 +36,48 @@ public class EventsPanel extends JPanel {
             return false;
         }
     };
+    private final JTable table = new JTable(tableModel);
+    private final DefaultTableModel paymentModel = new DefaultTableModel(
+            new String[] {"ID", "TYPE", "AMOUNT", "COMPLETED AT"}, 0
+    ) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JLabel paymentLabel = new JLabel("Select an event to see payments.");
+    private final JComboBox<String> typeBox = new JComboBox<>(new String[] {
+            "cash", "credit_card", "bank_transfer"
+    });
+    private final JTextField amountField = new JTextField(8);
 
     public EventsPanel() {
         setLayout(new BorderLayout(0, 12));
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
-        JTable table = new JTable(tableModel);
         AccountTables.center(table);
+        table.setRowHeight(32);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                loadSelectedPayments();
+            }
+        });
+
+        JTable paymentTable = new JTable(paymentModel);
+        AccountTables.center(paymentTable);
+
+        JPanel payments = new JPanel(new BorderLayout(0, 8));
+        payments.setOpaque(false);
+        payments.setPreferredSize(new Dimension(0, 240));
+        payments.add(paymentLabel, BorderLayout.NORTH);
+        payments.add(new JScrollPane(paymentTable), BorderLayout.CENTER);
+        payments.add(createPaymentBar(), BorderLayout.SOUTH);
+
         add(createTopBar(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
+        add(payments, BorderLayout.SOUTH);
 
         loadBookings();
     }
@@ -61,6 +100,19 @@ public class EventsPanel extends JPanel {
         return top;
     }
 
+    private JPanel createPaymentBar() {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        bar.setOpaque(false);
+        RoundedButton addButton = new RoundedButton("Add Payment");
+        addButton.addActionListener(e -> addPayment());
+        bar.add(new JLabel("Type"));
+        bar.add(typeBox);
+        bar.add(new JLabel("Amount"));
+        bar.add(amountField);
+        bar.add(addButton);
+        return bar;
+    }
+
     private void loadBookings() {
         try {
             tableModel.setRowCount(0);
@@ -76,8 +128,75 @@ public class EventsPanel extends JPanel {
                         row.endTime()
                 });
             }
+            paymentModel.setRowCount(0);
+            paymentLabel.setText("Select an event to see payments.");
         } catch (SQLException e) {
             AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
         }
+    }
+
+    private void loadSelectedPayments() {
+        String eventId = selectedEventId();
+        if (eventId == null) {
+            paymentModel.setRowCount(0);
+            paymentLabel.setText("Select an event to see payments.");
+            return;
+        }
+
+        try {
+            paymentModel.setRowCount(0);
+            List<PaymentRow> rows = PaymentDAO.listForEvent(eventId);
+            BigDecimal paid = BigDecimal.ZERO;
+            for (PaymentRow row : rows) {
+                paymentModel.addRow(new Object[] {
+                        row.id(),
+                        row.type(),
+                        row.amount(),
+                        row.completedAt()
+                });
+                paid = paid.add(row.amount());
+            }
+            Object price = tableModel.getValueAt(table.getSelectedRow(), 4);
+            paymentLabel.setText("Payments for " + eventId + "    Price: " + price + "    Paid: " + paid);
+        } catch (SQLException e) {
+            AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
+        }
+    }
+
+    private void addPayment() {
+        String eventId = selectedEventId();
+        if (eventId == null) {
+            AlertDialog.show(this, "Events", "Select an event first.", new Color(184, 72, 64));
+            return;
+        }
+
+        BigDecimal amount;
+        try {
+            amount = new BigDecimal(amountField.getText().trim());
+        } catch (NumberFormatException e) {
+            AlertDialog.show(this, "Events", "Amount must be a number.", new Color(184, 72, 64));
+            return;
+        }
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            AlertDialog.show(this, "Events", "Amount must be greater than zero.", new Color(184, 72, 64));
+            return;
+        }
+
+        try {
+            PaymentDAO.addPayment(null, eventId, (String) typeBox.getSelectedItem(), amount);
+            amountField.setText("");
+            loadSelectedPayments();
+        } catch (SQLException e) {
+            AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
+        }
+    }
+
+    private String selectedEventId() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            return null;
+        }
+        Object value = tableModel.getValueAt(row, 0);
+        return value == null ? null : value.toString();
     }
 }

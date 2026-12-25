@@ -38,11 +38,18 @@ public class ServicesPanel extends JPanel {
     private final JComboBox<CatalogItem> productBox = new JComboBox<>();
     private final JTextField quantityField = new JTextField(4);
     private final List<CatalogItem> catalog = new ArrayList<>();
+    private final boolean lockedToReservation;
+    private Runnable onChanged;
 
     public ServicesPanel() {
+        this(false);
+    }
+
+    public ServicesPanel(boolean lockedToReservation) {
+        this.lockedToReservation = lockedToReservation;
         setLayout(new BorderLayout(0, 12));
         setBackground(Color.WHITE);
-        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        setBorder(BorderFactory.createEmptyBorder(lockedToReservation ? 12 : 24, lockedToReservation ? 0 : 24, 12, 0));
 
         JTable table = new JTable(tableModel);
         AccountTables.center(table);
@@ -52,6 +59,10 @@ public class ServicesPanel extends JPanel {
 
         categoryBox.addActionListener(e -> fillProducts());
         loadCatalog();
+    }
+
+    public void setOnChanged(Runnable onChanged) {
+        this.onChanged = onChanged;
     }
 
     public void showReservation(String reservationId) {
@@ -64,18 +75,19 @@ public class ServicesPanel extends JPanel {
         top.setOpaque(false);
 
         JLabel title = new JLabel("Services");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
-
-        JPanel search = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        search.setOpaque(false);
-        RoundedButton loadButton = new RoundedButton("Load");
-        loadButton.addActionListener(e -> loadServices());
-        search.add(new JLabel("Reservation ID"));
-        search.add(reservationField);
-        search.add(loadButton);
-
+        title.setFont(new Font("Segoe UI", Font.BOLD, lockedToReservation ? 18 : 24));
         top.add(title, BorderLayout.WEST);
-        top.add(search, BorderLayout.EAST);
+
+        if (!lockedToReservation) {
+            JPanel search = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            search.setOpaque(false);
+            RoundedButton loadButton = new RoundedButton("Load");
+            loadButton.addActionListener(e -> loadServices());
+            search.add(new JLabel("Reservation ID"));
+            search.add(reservationField);
+            search.add(loadButton);
+            top.add(search, BorderLayout.EAST);
+        }
         return top;
     }
 
@@ -176,6 +188,9 @@ public class ServicesPanel extends JPanel {
             ServiceDAO.addService(reservationId, item, quantity);
             quantityField.setText("");
             loadServices();
+            if (onChanged != null) {
+                onChanged.run();
+            }
         } catch (SQLException e) {
             showError(e.getMessage());
         }

@@ -40,17 +40,28 @@ public class PaymentsPanel extends JPanel {
             "cash", "credit_card", "bank_transfer"
     });
     private final JTextField amountField = new JTextField(8);
+    private final boolean lockedToReservation;
+    private Runnable onChanged;
 
     public PaymentsPanel() {
+        this(false);
+    }
+
+    public PaymentsPanel(boolean lockedToReservation) {
+        this.lockedToReservation = lockedToReservation;
         setLayout(new BorderLayout(0, 12));
         setBackground(Color.WHITE);
-        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        setBorder(BorderFactory.createEmptyBorder(lockedToReservation ? 12 : 24, lockedToReservation ? 0 : 24, 12, 0));
 
         JTable table = new JTable(tableModel);
         AccountTables.center(table);
         add(createTopBar(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(createBottomBar(), BorderLayout.SOUTH);
+    }
+
+    public void setOnChanged(Runnable onChanged) {
+        this.onChanged = onChanged;
     }
 
     public void showReservation(String reservationId) {
@@ -64,20 +75,21 @@ public class PaymentsPanel extends JPanel {
         top.setOpaque(false);
 
         JLabel title = new JLabel("Payments");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
-
-        JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        search.setOpaque(false);
-        RoundedButton loadButton = new RoundedButton("Load");
-        loadButton.addActionListener(e -> loadPayments());
-        search.add(new JLabel("Reservation ID"));
-        search.add(reservationField);
-        search.add(new JLabel("Event ID"));
-        search.add(eventField);
-        search.add(loadButton);
+        title.setFont(new Font("Segoe UI", Font.BOLD, lockedToReservation ? 18 : 24));
 
         top.add(title, BorderLayout.NORTH);
-        top.add(search, BorderLayout.CENTER);
+        if (!lockedToReservation) {
+            JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            search.setOpaque(false);
+            RoundedButton loadButton = new RoundedButton("Load");
+            loadButton.addActionListener(e -> loadPayments());
+            search.add(new JLabel("Reservation ID"));
+            search.add(reservationField);
+            search.add(new JLabel("Event ID"));
+            search.add(eventField);
+            search.add(loadButton);
+            top.add(search, BorderLayout.CENTER);
+        }
         top.add(summaryLabel, BorderLayout.SOUTH);
         return top;
     }
@@ -162,6 +174,9 @@ public class PaymentsPanel extends JPanel {
             );
             amountField.setText("");
             loadPayments();
+            if (onChanged != null) {
+                onChanged.run();
+            }
         } catch (SQLException e) {
             showError(e.getMessage());
         }
