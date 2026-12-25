@@ -56,7 +56,7 @@ public class ServiceDAO {
     public static List<ServiceOrderRow> listForReservation(String reservationId) throws SQLException {
         List<ServiceOrderRow> rows = new ArrayList<>();
         String sql = """
-            SELECT rs.id, sc.product, rs.quantity, rs.price
+            SELECT rs.id, rs.service_id, sc.product, rs.quantity, rs.price
             FROM reservation_services rs
             JOIN service_catalog sc ON sc.id = rs.service_id
             WHERE rs.reservation_id = ?
@@ -69,6 +69,7 @@ public class ServiceDAO {
                 while (rs.next()) {
                     rows.add(new ServiceOrderRow(
                             rs.getString("id"),
+                            rs.getString("service_id"),
                             rs.getString("product"),
                             rs.getInt("quantity"),
                             rs.getBigDecimal("price")
@@ -93,6 +94,36 @@ public class ServiceDAO {
             pstmt.setInt(3, quantity);
             pstmt.setBigDecimal(4, price);
             pstmt.executeUpdate();
+        }
+    }
+
+    public static void updateService(String orderId, CatalogItem item, int quantity) throws SQLException {
+        BigDecimal price = item.price().multiply(BigDecimal.valueOf(quantity));
+        String sql = """
+            UPDATE reservation_services
+            SET service_id = ?, quantity = ?, price = ?
+            WHERE id = ?;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, item.id());
+            pstmt.setInt(2, quantity);
+            pstmt.setBigDecimal(3, price);
+            pstmt.setString(4, orderId);
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("Service order not found.");
+            }
+        }
+    }
+
+    public static void deleteService(String orderId) throws SQLException {
+        String sql = "DELETE FROM reservation_services WHERE id = ?";
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, orderId);
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("Service order not found.");
+            }
         }
     }
 }

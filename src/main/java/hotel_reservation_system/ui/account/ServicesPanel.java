@@ -15,25 +15,29 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import hotel_reservation_system.database.ServiceDAO;
 import hotel_reservation_system.model.CatalogItem;
 import hotel_reservation_system.model.ServiceOrderRow;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.ConfirmDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
 
 public class ServicesPanel extends JPanel {
 
     private final JTextField reservationField = new JTextField(10);
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[] {"ID", "PRODUCT", "QUANTITY", "PRICE"}, 0
+            new String[] {"PRODUCT", "QUANTITY", "PRICE"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
         }
     };
+    private final JTable table = new JTable(tableModel);
+    private final List<ServiceOrderRow> orders = new ArrayList<>();
     private final JComboBox<String> categoryBox = new JComboBox<>();
     private final JComboBox<CatalogItem> productBox = new JComboBox<>();
     private final JTextField quantityField = new JTextField(4);
@@ -51,8 +55,8 @@ public class ServicesPanel extends JPanel {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(lockedToReservation ? 12 : 24, lockedToReservation ? 0 : 24, 12, 0));
 
-        JTable table = new JTable(tableModel);
         table.setRowHeight(48);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         AccountTables.center(table);
         add(createTopBar(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -95,18 +99,14 @@ public class ServicesPanel extends JPanel {
     }
 
     private JPanel createBottomBar() {
-        JPanel bottom = new JPanel(new BorderLayout());
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bottom.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Service");
+        RoundedButton updateButton = new RoundedButton("Update");
+        RoundedButton deleteButton = new RoundedButton("Delete");
         if (lockedToReservation) {
-            addButton.addActionListener(e -> AddServiceDialog.show(this, reservationField.getText().trim(), () -> {
-                loadServices();
-                if (onChanged != null) {
-                    onChanged.run();
-                }
-            }));
+            addButton.addActionListener(e -> AddServiceDialog.show(this, reservationField.getText().trim(), this::afterChange));
         } else {
-            bottom.setLayout(new FlowLayout(FlowLayout.LEFT));
             addButton.addActionListener(e -> addService());
             bottom.add(new JLabel("Category"));
             bottom.add(categoryBox);
@@ -115,7 +115,11 @@ public class ServicesPanel extends JPanel {
             bottom.add(new JLabel("Quantity"));
             bottom.add(quantityField);
         }
+        updateButton.addActionListener(e -> updateSelected());
+        deleteButton.addActionListener(e -> deleteSelected());
         bottom.add(addButton);
+        bottom.add(updateButton);
+        bottom.add(deleteButton);
         return bottom;
     }
 
@@ -155,10 +159,11 @@ public class ServicesPanel extends JPanel {
 
         try {
             tableModel.setRowCount(0);
+            orders.clear();
             List<ServiceOrderRow> rows = ServiceDAO.listForReservation(reservationId);
+            orders.addAll(rows);
             for (ServiceOrderRow row : rows) {
                 tableModel.addRow(new Object[] {
-                        row.id(),
                         row.product(),
                         row.quantity(),
                         row.price()
@@ -200,12 +205,50 @@ public class ServicesPanel extends JPanel {
         try {
             ServiceDAO.addService(reservationId, item, quantity);
             quantityField.setText("");
-            loadServices();
-            if (onChanged != null) {
-                onChanged.run();
-            }
+            afterChange();
         } catch (SQLException e) {
             showError(e.getMessage());
+        }
+    }
+
+    private void updateSelected() {
+        ServiceOrderRow order = selectedOrder();
+        if (order == null) {
+            showError("Select a service first.");
+            return;
+        }
+        UpdateServiceDialog.show(this, order, this::afterChange);
+    }
+
+    private void deleteSelected() {
+        ServiceOrderRow order = selectedOrder();
+        if (order == null) {
+            showError("Select a service first.");
+            return;
+        }
+        if (!ConfirmDialog.show(this, "Delete Service", "Delete this service?")) {
+            return;
+        }
+        try {
+            ServiceDAO.deleteService(order.id());
+            afterChange();
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private ServiceOrderRow selectedOrder() {
+        int row = table.getSelectedRow();
+        if (row < 0 || row >= orders.size()) {
+            return null;
+        }
+        return orders.get(row);
+    }
+
+    private void afterChange() {
+        loadServices();
+        if (onChanged != null) {
+            onChanged.run();
         }
     }
 

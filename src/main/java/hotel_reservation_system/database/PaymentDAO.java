@@ -20,6 +20,34 @@ public class PaymentDAO {
         return list("event_booking_id", eventBookingId);
     }
 
+    public static void updatePayment(String paymentId, String type, BigDecimal amount) throws SQLException {
+        String sql = """
+            UPDATE payments
+            SET type = ?, amount = ?
+            WHERE id = ?;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, type);
+            pstmt.setBigDecimal(2, amount);
+            pstmt.setString(3, paymentId);
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("Payment not found.");
+            }
+        }
+    }
+
+    public static void deletePayment(String paymentId) throws SQLException {
+        String sql = "DELETE FROM payments WHERE id = ?";
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, paymentId);
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("Payment not found.");
+            }
+        }
+    }
+
     public static void addPayment(String reservationId, String eventBookingId, String type, BigDecimal amount)
             throws SQLException {
         String sql = """

@@ -7,6 +7,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -22,6 +23,7 @@ import hotel_reservation_system.database.PaymentDAO;
 import hotel_reservation_system.model.EventBookingRow;
 import hotel_reservation_system.model.PaymentRow;
 import hotel_reservation_system.ui.component.AlertDialog;
+import hotel_reservation_system.ui.component.ConfirmDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
 
 public class EventsPanel extends JPanel {
@@ -36,13 +38,15 @@ public class EventsPanel extends JPanel {
     };
     private final JTable table = new JTable(tableModel);
     private final DefaultTableModel paymentModel = new DefaultTableModel(
-            new String[] {"ID", "TYPE", "AMOUNT", "COMPLETED AT"}, 0
+            new String[] {"TYPE", "AMOUNT", "COMPLETED AT"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
         }
     };
+    private final JTable paymentTable = new JTable(paymentModel);
+    private final List<PaymentRow> payments = new ArrayList<>();
     private final JLabel paymentLabel = new JLabel("Select an event to see payments.");
 
     public EventsPanel() {
@@ -59,8 +63,8 @@ public class EventsPanel extends JPanel {
             }
         });
 
-        JTable paymentTable = new JTable(paymentModel);
         paymentTable.setRowHeight(48);
+        paymentTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         AccountTables.center(paymentTable);
 
         JPanel payments = new JPanel(new BorderLayout(0, 8));
@@ -99,8 +103,14 @@ public class EventsPanel extends JPanel {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bar.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Payment");
+        RoundedButton updateButton = new RoundedButton("Update");
+        RoundedButton deleteButton = new RoundedButton("Delete");
         addButton.addActionListener(e -> addPayment());
+        updateButton.addActionListener(e -> updateSelectedPayment());
+        deleteButton.addActionListener(e -> deleteSelectedPayment());
         bar.add(addButton);
+        bar.add(updateButton);
+        bar.add(deleteButton);
         return bar;
     }
 
@@ -120,6 +130,7 @@ public class EventsPanel extends JPanel {
                 });
             }
             paymentModel.setRowCount(0);
+            payments.clear();
             paymentLabel.setText("Select an event to see payments.");
         } catch (SQLException e) {
             AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
@@ -130,17 +141,19 @@ public class EventsPanel extends JPanel {
         String eventId = selectedEventId();
         if (eventId == null) {
             paymentModel.setRowCount(0);
+            payments.clear();
             paymentLabel.setText("Select an event to see payments.");
             return;
         }
 
         try {
             paymentModel.setRowCount(0);
+            payments.clear();
             List<PaymentRow> rows = PaymentDAO.listForEvent(eventId);
+            payments.addAll(rows);
             BigDecimal paid = BigDecimal.ZERO;
             for (PaymentRow row : rows) {
                 paymentModel.addRow(new Object[] {
-                        row.id(),
                         row.type(),
                         row.amount(),
                         row.completedAt()
@@ -167,6 +180,40 @@ public class EventsPanel extends JPanel {
             return;
         }
         AddPaymentDialog.showForEvent(this, eventId, this::loadSelectedPayments);
+    }
+
+    private void updateSelectedPayment() {
+        PaymentRow payment = selectedPayment();
+        if (payment == null) {
+            AlertDialog.show(this, "Events", "Select a payment first.", new Color(184, 72, 64));
+            return;
+        }
+        AddPaymentDialog.showEdit(this, payment, this::loadSelectedPayments);
+    }
+
+    private void deleteSelectedPayment() {
+        PaymentRow payment = selectedPayment();
+        if (payment == null) {
+            AlertDialog.show(this, "Events", "Select a payment first.", new Color(184, 72, 64));
+            return;
+        }
+        if (!ConfirmDialog.show(this, "Delete Payment", "Delete this payment?")) {
+            return;
+        }
+        try {
+            PaymentDAO.deletePayment(payment.id());
+            loadSelectedPayments();
+        } catch (SQLException e) {
+            AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
+        }
+    }
+
+    private PaymentRow selectedPayment() {
+        int row = paymentTable.getSelectedRow();
+        if (row < 0 || row >= payments.size()) {
+            return null;
+        }
+        return payments.get(row);
     }
 
     private String selectedEventId() {

@@ -16,6 +16,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 import hotel_reservation_system.database.PaymentDAO;
+import hotel_reservation_system.model.PaymentRow;
 import hotel_reservation_system.ui.component.AlertDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.ui.component.StyledDialog;
@@ -33,9 +34,15 @@ final class AddPaymentDialog {
         show(parent, null, eventId, onAdded);
     }
 
+    static void showEdit(Component parent, PaymentRow payment, Runnable onUpdated) {
+        JDialog dialog = StyledDialog.create(parent);
+        dialog.setContentPane(new AddPaymentCard(dialog, payment, onUpdated));
+        StyledDialog.show(dialog, parent);
+    }
+
     private static void show(Component parent, String reservationId, String eventId, Runnable onAdded) {
         JDialog dialog = StyledDialog.create(parent);
-        dialog.setContentPane(new AddPaymentCard(dialog, reservationId, eventId, onAdded));
+        dialog.setContentPane(new AddPaymentCard(dialog, reservationId, eventId, null, onAdded));
         StyledDialog.show(dialog, parent);
     }
 
@@ -46,14 +53,30 @@ final class AddPaymentDialog {
         });
         private final JTextField amountField = StyledDialog.textField();
 
-        private AddPaymentCard(JDialog dialog, String reservationId, String eventId, Runnable onAdded) {
+        private AddPaymentCard(JDialog dialog, PaymentRow payment, Runnable onUpdated) {
+            this(dialog, null, null, payment, onUpdated);
+        }
+
+        private AddPaymentCard(
+                JDialog dialog,
+                String reservationId,
+                String eventId,
+                PaymentRow payment,
+                Runnable onSaved
+        ) {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + StyledDialog.SHADOW, 28 + StyledDialog.SHADOW));
 
             StyledDialog.fitCombo(typeBox);
+            boolean editing = payment != null;
+            String title = editing ? "Update Payment" : "Add Payment";
+            if (editing) {
+                typeBox.setSelectedItem(payment.type());
+                amountField.setText(payment.amount().toPlainString());
+            }
 
-            add(StyledDialog.header("Add Payment", dialog::dispose));
+            add(StyledDialog.header(title, dialog::dispose));
             add(Box.createRigidArea(new Dimension(0, 16)));
             add(StyledDialog.fieldLabel("Payment type"));
             add(Box.createRigidArea(new Dimension(0, 6)));
@@ -64,40 +87,55 @@ final class AddPaymentDialog {
             add(amountField);
             add(Box.createRigidArea(new Dimension(0, 16)));
 
-            RoundedButton addButton = new RoundedButton("Add Payment");
-            StyledDialog.sizeButton(addButton);
-            addButton.addActionListener(e -> submit(dialog, reservationId, eventId, onAdded));
-            add(addButton);
+            RoundedButton saveButton = new RoundedButton(title);
+            StyledDialog.sizeButton(saveButton);
+            saveButton.addActionListener(e -> submit(dialog, reservationId, eventId, payment, onSaved, title));
+            add(saveButton);
 
             StyledDialog.lockCardWidth(this);
         }
 
-        private void submit(JDialog dialog, String reservationId, String eventId, Runnable onAdded) {
+        private void submit(
+                JDialog dialog,
+                String reservationId,
+                String eventId,
+                PaymentRow payment,
+                Runnable onSaved,
+                String title
+        ) {
             BigDecimal amount;
             try {
                 amount = new BigDecimal(amountField.getText().trim());
             } catch (NumberFormatException e) {
-                AlertDialog.show(this, "Add Payment", "Amount must be a number.");
+                AlertDialog.show(this, title, "Amount must be a number.");
                 return;
             }
             if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-                AlertDialog.show(this, "Add Payment", "Amount must be greater than zero.");
+                AlertDialog.show(this, title, "Amount must be greater than zero.");
                 return;
             }
 
             try {
-                PaymentDAO.addPayment(
-                        reservationId,
-                        eventId,
-                        (String) typeBox.getSelectedItem(),
-                        amount
-                );
+                if (payment == null) {
+                    PaymentDAO.addPayment(
+                            reservationId,
+                            eventId,
+                            (String) typeBox.getSelectedItem(),
+                            amount
+                    );
+                } else {
+                    PaymentDAO.updatePayment(
+                            payment.id(),
+                            (String) typeBox.getSelectedItem(),
+                            amount
+                    );
+                }
                 dialog.dispose();
-                if (onAdded != null) {
-                    onAdded.run();
+                if (onSaved != null) {
+                    onSaved.run();
                 }
             } catch (SQLException e) {
-                AlertDialog.show(this, "Add Payment", e.getMessage(), new Color(184, 72, 64));
+                AlertDialog.show(this, title, e.getMessage(), new Color(184, 72, 64));
             }
         }
 
