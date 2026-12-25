@@ -26,8 +26,16 @@ final class AddPaymentDialog {
     }
 
     static void show(Component parent, String reservationId, Runnable onAdded) {
+        show(parent, reservationId, null, onAdded);
+    }
+
+    static void showForEvent(Component parent, String eventId, Runnable onAdded) {
+        show(parent, null, eventId, onAdded);
+    }
+
+    private static void show(Component parent, String reservationId, String eventId, Runnable onAdded) {
         JDialog dialog = StyledDialog.create(parent);
-        dialog.setContentPane(new AddPaymentCard(dialog, reservationId, onAdded));
+        dialog.setContentPane(new AddPaymentCard(dialog, reservationId, eventId, onAdded));
         StyledDialog.show(dialog, parent);
     }
 
@@ -38,7 +46,7 @@ final class AddPaymentDialog {
         });
         private final JTextField amountField = StyledDialog.textField();
 
-        private AddPaymentCard(JDialog dialog, String reservationId, Runnable onAdded) {
+        private AddPaymentCard(JDialog dialog, String reservationId, String eventId, Runnable onAdded) {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + StyledDialog.SHADOW, 28 + StyledDialog.SHADOW));
@@ -58,13 +66,13 @@ final class AddPaymentDialog {
 
             RoundedButton addButton = new RoundedButton("Add Payment");
             StyledDialog.sizeButton(addButton);
-            addButton.addActionListener(e -> submit(dialog, reservationId, onAdded));
+            addButton.addActionListener(e -> submit(dialog, reservationId, eventId, onAdded));
             add(addButton);
 
             StyledDialog.lockCardWidth(this);
         }
 
-        private void submit(JDialog dialog, String reservationId, Runnable onAdded) {
+        private void submit(JDialog dialog, String reservationId, String eventId, Runnable onAdded) {
             BigDecimal amount;
             try {
                 amount = new BigDecimal(amountField.getText().trim());
@@ -80,7 +88,7 @@ final class AddPaymentDialog {
             try {
                 PaymentDAO.addPayment(
                         reservationId,
-                        null,
+                        eventId,
                         (String) typeBox.getSelectedItem(),
                         amount
                 );

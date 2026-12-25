@@ -54,6 +54,7 @@ public class PaymentsPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(lockedToReservation ? 12 : 24, lockedToReservation ? 0 : 24, 12, 0));
 
         JTable table = new JTable(tableModel);
+        table.setRowHeight(48);
         AccountTables.center(table);
         add(createTopBar(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -143,12 +144,12 @@ public class PaymentsPanel extends JPanel {
                 summaryLabel.setText("Summary: event payments");
             } else {
                 PaymentSummary summary = PaymentDAO.reservationSummary(reservationId);
-                summaryLabel.setText(
-                        "Room: " + summary.roomPrice()
-                                + "   Services: " + summary.serviceTotal()
-                                + "   Paid: " + summary.paid()
-                                + "   Remaining: " + summary.remaining()
-                );
+                summaryLabel.setText("<html>"
+                        + "Room: " + summary.roomPrice()
+                        + "<br>Services: " + summary.serviceTotal()
+                        + "<br>Paid: " + summary.paid()
+                        + "<br>Remaining: " + summary.remaining()
+                        + "</html>");
             }
         } catch (SQLException e) {
             showError(e.getMessage());

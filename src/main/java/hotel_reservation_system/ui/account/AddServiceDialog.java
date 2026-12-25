@@ -109,15 +109,20 @@ final class AddServiceDialog {
             JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
             row.setOpaque(false);
             row.setAlignmentX(LEFT_ALIGNMENT);
-            StyledDialog.sizeButton(backButton);
-            StyledDialog.sizeButton(nextButton);
-            backButton.setPreferredSize(new Dimension(120, 44));
-            backButton.setMaximumSize(new Dimension(120, 44));
-            nextButton.setPreferredSize(new Dimension(120, 44));
-            nextButton.setMaximumSize(new Dimension(120, 44));
+            sizeStepButton(backButton, 120);
+            sizeStepButton(nextButton, 120);
             row.add(backButton);
             row.add(nextButton);
+            row.setPreferredSize(new Dimension(StyledDialog.CONTENT_WIDTH, 44));
+            row.setMaximumSize(new Dimension(StyledDialog.CONTENT_WIDTH, 44));
             return row;
+        }
+
+        private void sizeStepButton(RoundedButton button, int width) {
+            Dimension size = new Dimension(width, 44);
+            button.setPreferredSize(size);
+            button.setMinimumSize(size);
+            button.setMaximumSize(size);
         }
 
         private void fillProducts() {
@@ -140,6 +145,7 @@ final class AddServiceDialog {
             quantityPanel.setVisible(step == 3);
             backButton.setVisible(step > 1);
             nextButton.setText(step == 3 ? "Add Service" : "Next");
+            sizeStepButton(nextButton, step == 3 ? 180 : 120);
             stepLabel.setText(switch (step) {
                 case 1 -> "Step 1 of 3 · Category";
                 case 2 -> "Step 2 of 3 · Product";

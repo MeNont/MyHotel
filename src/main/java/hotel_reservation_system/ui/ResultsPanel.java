@@ -33,6 +33,7 @@ import javax.swing.table.DefaultTableModel;
 import hotel_reservation_system.database.RoomDAO;
 import hotel_reservation_system.model.RoomModel;
 import hotel_reservation_system.model.SearchCriteria;
+import hotel_reservation_system.ui.account.StaffReservationDialog;
 import hotel_reservation_system.ui.component.AlertDialog;
 import hotel_reservation_system.ui.component.ReservationDialog;
 
@@ -45,12 +46,20 @@ public class ResultsPanel extends JPanel {
     private SearchCriteria lastCriteria;
     private Runnable lastOnSettled;
     private String pendingError;
+    private final boolean staffMode;
 
     public ResultsPanel() {
+        this(false);
+    }
+
+    public ResultsPanel(boolean staffMode) {
+        this.staffMode = staffMode;
         setLayout(new BorderLayout(0, 18));
         setOpaque(false);
         setAlignmentX(Component.CENTER_ALIGNMENT);
-        setMaximumSize(new Dimension(Integer.MAX_VALUE, 500));
+        if (!staffMode) {
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 500));
+        }
 
         resultLabel = new JLabel("Available Rooms");
         resultLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
@@ -61,7 +70,7 @@ public class ResultsPanel extends JPanel {
 
         add(createHeader(), BorderLayout.NORTH);
         add(createTableContainer(roomTable), BorderLayout.CENTER);
-        setVisible(false);
+        setVisible(staffMode);
     }
 
     public void reveal() {
@@ -238,11 +247,18 @@ public class ResultsPanel extends JPanel {
             return;
         }
 
-        ReservationDialog.show(this, rooms.get(row), lastCriteria, () -> {
+        Runnable onReserved = () -> {
             if (lastCriteria != null) {
                 searchRooms(lastCriteria, lastOnSettled);
             }
-        });
+        };
+        if (staffMode) {
+            StaffReservationDialog.show(
+                    this, rooms.get(row), lastCriteria, onReserved
+            );
+        } else {
+            ReservationDialog.show(this, rooms.get(row), lastCriteria, onReserved);
+        }
     }
 
     private JPanel createTableContainer(JTable table) {

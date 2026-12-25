@@ -37,6 +37,7 @@ public class ManagementPanel extends JPanel {
     private final JPanel formPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private final List<JTextField> fields = new ArrayList<>();
     private final JComboBox<String> catalogCategoryBox = new JComboBox<>();
+    private final JComboBox<String> floorBox = new JComboBox<>();
     private final DefaultTableModel tableModel = new DefaultTableModel() {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -72,7 +73,7 @@ public class ManagementPanel extends JPanel {
         top.add(title, BorderLayout.NORTH);
         top.add(sectionBar, BorderLayout.SOUTH);
 
-        table.setRowHeight(28);
+        table.setRowHeight(48);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         AccountTables.center(table);
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -123,7 +124,7 @@ public class ManagementPanel extends JPanel {
         switch (section) {
             case "Room categories" -> addFields("Code", "Display name");
             case "Room types" -> addFields("ID", "Category", "Capacity", "Price", "Beds");
-            case "Rooms" -> addFields("Number", "Floor", "Type ID", "Status");
+            case "Rooms" -> addRoomFields();
             case "Campaigns" -> addFields("ID", "Room type", "Type", "Discount", "Start", "End");
             case "Service categories" -> addFields("Category");
             case "Catalog" -> addCatalogFields();
@@ -145,6 +146,21 @@ public class ManagementPanel extends JPanel {
             formPanel.add(new JLabel(label));
             formPanel.add(field);
         }
+    }
+
+    private void addRoomFields() {
+        addFields("Number");
+        formPanel.add(new JLabel("Floor"));
+        floorBox.removeAllItems();
+        try {
+            for (String floor : ManagementDAO.listFloors()) {
+                floorBox.addItem(floor);
+            }
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+        formPanel.add(floorBox);
+        addFields("Type ID", "Status");
     }
 
     private void addCatalogFields() {
@@ -226,6 +242,14 @@ public class ManagementPanel extends JPanel {
             return;
         }
 
+        if ("Rooms".equals(section)) {
+            fields.get(0).setText(value(row, 0));
+            floorBox.setSelectedItem(value(row, 1));
+            fields.get(1).setText(value(row, 2));
+            fields.get(2).setText(value(row, 3));
+            return;
+        }
+
         if ("Catalog".equals(section)) {
             fields.get(0).setText(value(row, 0));
             catalogCategoryBox.setSelectedItem(value(row, 1));
@@ -247,7 +271,7 @@ public class ManagementPanel extends JPanel {
                 case "Room types" -> ManagementDAO.saveRoomType(
                         text(0), text(1), Integer.parseInt(text(2)), new BigDecimal(text(3)), text(4), update
                 );
-                case "Rooms" -> ManagementDAO.saveRoom(text(0), text(1), text(2), text(3), update);
+                case "Rooms" -> ManagementDAO.saveRoom(text(0), selectedFloor(), text(1), text(2), update);
                 case "Campaigns" -> ManagementDAO.saveCampaign(
                         text(0),
                         text(1),
@@ -367,6 +391,14 @@ public class ManagementPanel extends JPanel {
 
     private String text(int index) {
         return fields.get(index).getText().trim();
+    }
+
+    private String selectedFloor() throws SQLException {
+        Object selected = floorBox.getSelectedItem();
+        if (selected == null || selected.toString().isBlank()) {
+            throw new SQLException("Select a floor.");
+        }
+        return selected.toString();
     }
 
     private String catalogCategory() throws SQLException {

@@ -20,6 +20,7 @@ import hotel_reservation_system.ui.account.ManagementPanel;
 import hotel_reservation_system.ui.account.ReservationDetailsPanel;
 import hotel_reservation_system.ui.account.ReservationsPanel;
 import hotel_reservation_system.ui.account.RoomStatusPanel;
+import hotel_reservation_system.ui.account.SearchPanel;
 import hotel_reservation_system.ui.component.RoundedButton;
 import hotel_reservation_system.util.UITheme;
 
@@ -44,6 +45,7 @@ public class AccountFrame extends JFrame {
         roomStatusPanel = new RoomStatusPanel(this::openRoomReservation);
 
         pages.setBackground(Color.WHITE);
+        pages.add(new SearchPanel(), "Search");
         pages.add(reservationsPanel, "Reservations");
         pages.add(detailsPanel, "Reservation Details");
         pages.add(roomStatusPanel, "Room Status");
@@ -85,6 +87,7 @@ public class AccountFrame extends JFrame {
         sidebar.add(roleLabel);
         sidebar.add(Box.createRigidArea(new Dimension(0, 24)));
 
+        addPageButton(sidebar, "Search");
         addPageButton(sidebar, "Reservations");
         addPageButton(sidebar, "Room Status");
         addPageButton(sidebar, "Guests");

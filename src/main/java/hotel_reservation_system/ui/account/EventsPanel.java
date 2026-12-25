@@ -10,12 +10,10 @@ import java.sql.SQLException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
@@ -46,10 +44,6 @@ public class EventsPanel extends JPanel {
         }
     };
     private final JLabel paymentLabel = new JLabel("Select an event to see payments.");
-    private final JComboBox<String> typeBox = new JComboBox<>(new String[] {
-            "cash", "credit_card", "bank_transfer"
-    });
-    private final JTextField amountField = new JTextField(8);
 
     public EventsPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -57,7 +51,7 @@ public class EventsPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         AccountTables.center(table);
-        table.setRowHeight(32);
+        table.setRowHeight(48);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -66,11 +60,12 @@ public class EventsPanel extends JPanel {
         });
 
         JTable paymentTable = new JTable(paymentModel);
+        paymentTable.setRowHeight(48);
         AccountTables.center(paymentTable);
 
         JPanel payments = new JPanel(new BorderLayout(0, 8));
         payments.setOpaque(false);
-        payments.setPreferredSize(new Dimension(0, 240));
+        payments.setPreferredSize(new Dimension(0, 280));
         payments.add(paymentLabel, BorderLayout.NORTH);
         payments.add(new JScrollPane(paymentTable), BorderLayout.CENTER);
         payments.add(createPaymentBar(), BorderLayout.SOUTH);
@@ -105,10 +100,6 @@ public class EventsPanel extends JPanel {
         bar.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Payment");
         addButton.addActionListener(e -> addPayment());
-        bar.add(new JLabel("Type"));
-        bar.add(typeBox);
-        bar.add(new JLabel("Amount"));
-        bar.add(amountField);
         bar.add(addButton);
         return bar;
     }
@@ -175,26 +166,7 @@ public class EventsPanel extends JPanel {
             AlertDialog.show(this, "Events", "Select an event first.", new Color(184, 72, 64));
             return;
         }
-
-        BigDecimal amount;
-        try {
-            amount = new BigDecimal(amountField.getText().trim());
-        } catch (NumberFormatException e) {
-            AlertDialog.show(this, "Events", "Amount must be a number.", new Color(184, 72, 64));
-            return;
-        }
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            AlertDialog.show(this, "Events", "Amount must be greater than zero.", new Color(184, 72, 64));
-            return;
-        }
-
-        try {
-            PaymentDAO.addPayment(null, eventId, (String) typeBox.getSelectedItem(), amount);
-            amountField.setText("");
-            loadSelectedPayments();
-        } catch (SQLException e) {
-            AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
-        }
+        AddPaymentDialog.showForEvent(this, eventId, this::loadSelectedPayments);
     }
 
     private String selectedEventId() {

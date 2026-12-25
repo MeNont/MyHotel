@@ -5,7 +5,9 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -43,14 +45,14 @@ public class ReservationDetailsPanel extends JPanel {
         paymentsPanel.setOnChanged(this::refresh);
         servicesPanel.setOnChanged(this::refresh);
 
-        JPanel columns = new JPanel(new GridLayout(1, 3, 16, 0));
-        columns.setOpaque(false);
-        columns.add(createDetailsColumn());
-        columns.add(wrapColumn(paymentsPanel));
-        columns.add(wrapColumn(servicesPanel));
+        JPanel sections = new JPanel(new GridBagLayout());
+        sections.setOpaque(false);
+        addSection(sections, createDetailsColumn(), 0, 0.20, 12);
+        addSection(sections, wrapColumn(paymentsPanel), 1, 0.40, 12);
+        addSection(sections, wrapColumn(servicesPanel), 2, 0.40, 0);
 
         add(createHeader(), BorderLayout.NORTH);
-        add(columns, BorderLayout.CENTER);
+        add(sections, BorderLayout.CENTER);
     }
 
     public void showReservation(ReservationRow reservation) {
@@ -77,6 +79,17 @@ public class ReservationDetailsPanel extends JPanel {
         header.add(titleLabel, BorderLayout.WEST);
         header.add(actions, BorderLayout.EAST);
         return header;
+    }
+
+    private void addSection(JPanel sections, JPanel section, int row, double weight, int bottomGap) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = row;
+        constraints.weightx = 1;
+        constraints.weighty = weight;
+        constraints.fill = GridBagConstraints.BOTH;
+        constraints.insets = new Insets(0, 0, bottomGap, 0);
+        sections.add(section, constraints);
     }
 
     private JPanel createDetailsColumn() {
@@ -156,9 +169,10 @@ public class ReservationDetailsPanel extends JPanel {
             infoLabel.setText("<html>"
                     + reservation.guestName()
                     + "<br>Room " + reservation.roomNumber()
-                    + " · " + reservation.checkIn() + " – " + reservation.checkOut()
-                    + "<br>" + reservation.guestCount() + " guests · "
-                    + reservation.price() + " TL · " + reservation.status()
+                    + "<br>" + reservation.checkIn() + " – " + reservation.checkOut()
+                    + "<br>" + reservation.guestCount() + " guests"
+                    + "<br>" + reservation.price() + " TL"
+                    + "<br>" + reservation.status()
                     + "</html>");
 
             List<GuestModel> guests = ReservationDAO.extraGuests(reservation.id());

@@ -80,6 +80,18 @@ public class ManagementDAO {
         return query("SELECT number, floor, type_id, status FROM rooms ORDER BY number", 4);
     }
 
+    public static List<String> listFloors() throws SQLException {
+        List<String> floors = new ArrayList<>();
+        String sql = "SELECT DISTINCT floor FROM rooms ORDER BY floor";
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                floors.add(rs.getString("floor"));
+            }
+        }
+        return floors;
+    }
+
     public static void deleteRoom(String number) throws SQLException {
         delete("rooms", "number", number);
     }

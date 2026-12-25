@@ -52,6 +52,7 @@ public class ServicesPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(lockedToReservation ? 12 : 24, lockedToReservation ? 0 : 24, 12, 0));
 
         JTable table = new JTable(tableModel);
+        table.setRowHeight(48);
         AccountTables.center(table);
         add(createTopBar(), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
