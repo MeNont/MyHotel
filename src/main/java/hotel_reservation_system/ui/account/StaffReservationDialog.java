@@ -4,16 +4,15 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Window;
 import java.sql.SQLException;
-import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
-import javax.swing.JList;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
@@ -39,17 +38,20 @@ public final class StaffReservationDialog {
 
     private static final class StaffReservationCard extends JPanel {
 
+        private final JDialog dialog;
         private final JComboBox<String> guestTypeBox = new JComboBox<>(new String[] {
                 "Existing guest", "New guest"
         });
-        private final JComboBox<GuestModel> guestBox = new JComboBox<>();
         private final JPanel existingPanel = new JPanel();
         private final JPanel newPanel = new JPanel();
+        private final JTextField searchNationalIdField = StyledDialog.textField();
+        private final JLabel searchResultLabel = StyledDialog.bodyLabel("Search by national ID.");
         private final JTextField nationalIdField = StyledDialog.textField();
         private final JTextField nameField = StyledDialog.textField();
         private final JTextField surnameField = StyledDialog.textField();
         private final JTextField phoneField = StyledDialog.textField();
         private final JTextField emailField = StyledDialog.textField();
+        private GuestModel foundGuest;
 
         private StaffReservationCard(
                 JDialog dialog,
@@ -57,13 +59,12 @@ public final class StaffReservationDialog {
                 SearchCriteria criteria,
                 Runnable onReserved
         ) {
+            this.dialog = dialog;
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(22, 28, 24 + StyledDialog.SHADOW, 28 + StyledDialog.SHADOW));
 
             StyledDialog.fitCombo(guestTypeBox);
-            StyledDialog.fitCombo(guestBox);
-            guestBox.setRenderer(new GuestRenderer());
 
             add(StyledDialog.header("Reserve", dialog::dispose));
             add(Box.createRigidArea(new Dimension(0, 16)));
@@ -75,9 +76,17 @@ public final class StaffReservationDialog {
             existingPanel.setOpaque(false);
             existingPanel.setLayout(new BoxLayout(existingPanel, BoxLayout.Y_AXIS));
             existingPanel.setAlignmentX(LEFT_ALIGNMENT);
-            existingPanel.add(StyledDialog.fieldLabel("Existing guest"));
+            existingPanel.add(StyledDialog.fieldLabel("National ID"));
             existingPanel.add(Box.createRigidArea(new Dimension(0, 6)));
-            existingPanel.add(guestBox);
+            existingPanel.add(searchNationalIdField);
+            existingPanel.add(Box.createRigidArea(new Dimension(0, 8)));
+            RoundedButton searchButton = new RoundedButton("Search");
+            StyledDialog.sizeButton(searchButton);
+            searchButton.addActionListener(e -> searchGuest());
+            existingPanel.add(searchButton);
+            existingPanel.add(Box.createRigidArea(new Dimension(0, 8)));
+            StyledDialog.fitLabel(searchResultLabel);
+            existingPanel.add(searchResultLabel);
 
             newPanel.setOpaque(false);
             newPanel.setLayout(new BoxLayout(newPanel, BoxLayout.Y_AXIS));
@@ -94,13 +103,12 @@ public final class StaffReservationDialog {
 
             RoundedButton reserveButton = new RoundedButton("Reserve");
             StyledDialog.sizeButton(reserveButton);
-            reserveButton.addActionListener(e -> submit(dialog, room, criteria, onReserved));
+            reserveButton.addActionListener(e -> submit(room, criteria, onReserved));
             add(reserveButton);
 
             guestTypeBox.addActionListener(e -> showGuestMode());
-            loadGuests();
+            searchNationalIdField.addActionListener(e -> searchGuest());
             showGuestMode();
-            StyledDialog.lockCardWidth(this);
         }
 
         private void addField(JPanel panel, String label, JTextField field) {
@@ -110,30 +118,57 @@ public final class StaffReservationDialog {
             panel.add(Box.createRigidArea(new Dimension(0, 12)));
         }
 
-        private void loadGuests() {
+        private void showGuestMode() {
+            boolean existing = "Existing guest".equals(guestTypeBox.getSelectedItem());
+            existingPanel.setVisible(existing);
+            newPanel.setVisible(!existing);
+            resizeDialog();
+        }
+
+        private void searchGuest() {
+            String nationalId = searchNationalIdField.getText().trim();
+            foundGuest = null;
+            if (nationalId.isEmpty()) {
+                showSearchResult("Enter a national ID.", true);
+                return;
+            }
+
             try {
-                List<GuestModel> guests = GuestDAO.search("");
-                for (GuestModel guest : guests) {
-                    guestBox.addItem(guest);
+                foundGuest = GuestDAO.findByNationalId(nationalId);
+                if (foundGuest == null) {
+                    showSearchResult("No guest found for this national ID.", true);
+                } else {
+                    showSearchResult(
+                            foundGuest.name() + " " + foundGuest.surname()
+                                    + "<br>" + foundGuest.phone()
+                                    + "<br>" + (foundGuest.email() == null ? "" : foundGuest.email()),
+                            false
+                    );
                 }
             } catch (SQLException e) {
                 AlertDialog.show(this, "Reserve", e.getMessage(), new Color(184, 72, 64));
             }
         }
 
-        private void showGuestMode() {
-            boolean existing = "Existing guest".equals(guestTypeBox.getSelectedItem());
-            existingPanel.setVisible(existing);
-            newPanel.setVisible(!existing);
+        private void showSearchResult(String text, boolean warning) {
+            searchResultLabel.setText("<html><body style='width:" + (StyledDialog.CONTENT_WIDTH - 8) + "px'>"
+                    + text + "</body></html>");
+            searchResultLabel.setForeground(warning ? new Color(184, 72, 64) : new Color(35, 145, 95));
+            StyledDialog.fitLabel(searchResultLabel);
+            resizeDialog();
+        }
+
+        private void resizeDialog() {
+            setPreferredSize(null);
             revalidate();
             repaint();
-            JDialog dialog = (JDialog) javax.swing.SwingUtilities.getWindowAncestor(this);
-            if (dialog != null) {
+            if (dialog.isDisplayable()) {
                 dialog.pack();
+                dialog.setLocationRelativeTo(dialog.getOwner() != null ? dialog.getOwner() : dialog);
             }
         }
 
-        private void submit(JDialog dialog, RoomModel room, SearchCriteria criteria, Runnable onReserved) {
+        private void submit(RoomModel room, SearchCriteria criteria, Runnable onReserved) {
             String nationalId;
             String name;
             String surname;
@@ -141,16 +176,15 @@ public final class StaffReservationDialog {
             String email;
 
             if ("Existing guest".equals(guestTypeBox.getSelectedItem())) {
-                GuestModel guest = (GuestModel) guestBox.getSelectedItem();
-                if (guest == null) {
-                    AlertDialog.show(this, "Reserve", "Select an existing guest.");
+                if (foundGuest == null) {
+                    AlertDialog.show(this, "Reserve", "Search and select a matching guest first.");
                     return;
                 }
-                nationalId = guest.nationalId();
-                name = guest.name();
-                surname = guest.surname();
-                phone = guest.phone();
-                email = guest.email() == null ? "" : guest.email();
+                nationalId = foundGuest.nationalId();
+                name = foundGuest.name();
+                surname = foundGuest.surname();
+                phone = foundGuest.phone();
+                email = foundGuest.email() == null ? "" : foundGuest.email();
             } else {
                 nationalId = nationalIdField.getText().trim();
                 name = nameField.getText().trim();
@@ -175,7 +209,7 @@ public final class StaffReservationDialog {
                         phone,
                         email
                 );
-                java.awt.Window owner = dialog.getOwner();
+                Window owner = dialog.getOwner();
                 dialog.dispose();
                 AlertDialog.show(owner, "Reservation Created", "Reservation ID: " + reservationId);
                 if (onReserved != null) {
@@ -196,23 +230,6 @@ public final class StaffReservationDialog {
         @Override
         protected void paintComponent(Graphics g) {
             StyledDialog.paintCard(this, g);
-        }
-    }
-
-    private static final class GuestRenderer extends DefaultListCellRenderer {
-        @Override
-        public Component getListCellRendererComponent(
-                JList<?> list,
-                Object value,
-                int index,
-                boolean isSelected,
-                boolean cellHasFocus
-        ) {
-            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof GuestModel guest) {
-                setText(guest.name() + " " + guest.surname() + " · " + guest.nationalId());
-            }
-            return this;
         }
     }
 }

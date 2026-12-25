@@ -69,6 +69,18 @@ public final class AlertDialog {
         dialog.pack();
         dialog.setLocationRelativeTo(owner != null ? owner : parent);
         dialog.setVisible(true);
+
+        if (isConnectionFailure(message)) {
+            System.exit(0);
+        }
+    }
+
+    private static boolean isConnectionFailure(String message) {
+        if (message == null) {
+            return false;
+        }
+        return message.startsWith("Database connection failed")
+                || message.startsWith("Database configuration");
     }
 
     private static Window ownerOf(Component parent) {

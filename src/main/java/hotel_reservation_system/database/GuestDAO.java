@@ -11,6 +11,32 @@ import hotel_reservation_system.model.GuestModel;
 
 public class GuestDAO {
 
+    public static GuestModel findByNationalId(String nationalId) throws SQLException {
+        String sql = """
+            SELECT id, national_id, name, surname, phone, email
+            FROM guests
+            WHERE national_id = ?;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, nationalId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return new GuestModel(
+                            rs.getString("id"),
+                            rs.getString("national_id"),
+                            rs.getString("name"),
+                            rs.getString("surname"),
+                            rs.getString("phone"),
+                            rs.getString("email")
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
     public static String findIdByNationalId(Connection connection, String nationalId) throws SQLException {
         String sql = """
             SELECT id
