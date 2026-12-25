@@ -63,7 +63,7 @@ CREATE TABLE guests(
 CREATE TABLE campaigns(
 	id VARCHAR(8),
 	room_type_id VARCHAR(5),
-	type VARCHAR(12) NOT NULL, --Percentage, fixed
+	type VARCHAR(12) NOT NULL, -- percentage, fixed
 	discount NUMERIC(10,2) NOT NULL,
 	start_time TIMESTAMPTZ NOT NULL,
 	end_time TIMESTAMPTZ NOT NULL,

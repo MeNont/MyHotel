@@ -12,6 +12,7 @@ import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -103,7 +104,7 @@ public class ResultsPanel extends JPanel {
                             tableModel.addRow(new Object[] {
                                     room.display_name(),
                                     room.capacity() + " Guests",
-                                    String.format("%.2f TL", room.nightlyPrice()),
+                                    priceText(room, criteria),
                                     room.bedDescription(),
                                     room.availableCount(),
                                     "Reserve"
@@ -127,6 +128,20 @@ public class ResultsPanel extends JPanel {
         };
 
         worker.execute();
+    }
+
+    private String priceText(RoomModel room, SearchCriteria criteria) {
+        String original = String.format("%.2f TL", room.nightlyPrice());
+        if (!room.hasCampaign()) {
+            return original;
+        }
+
+        long nights = java.time.temporal.ChronoUnit.DAYS.between(criteria.checkIn(), criteria.checkOut());
+        BigDecimal campaignNightly = room.campaignStayPrice()
+                .divide(BigDecimal.valueOf(nights), 2, java.math.RoundingMode.HALF_UP);
+        return "<html><s>" + original + "</s>&nbsp;&nbsp;<font color='#23915F'><b>"
+                + String.format("%.2f TL", campaignNightly)
+                + "</b></font></html>";
     }
 
     private void showPendingError() {
@@ -200,7 +215,7 @@ public class ResultsPanel extends JPanel {
 
         table.getColumnModel().getColumn(0).setPreferredWidth(220);
         table.getColumnModel().getColumn(1).setPreferredWidth(120);
-        table.getColumnModel().getColumn(2).setPreferredWidth(150);
+        table.getColumnModel().getColumn(2).setPreferredWidth(230);
         table.getColumnModel().getColumn(3).setPreferredWidth(170);
         table.getColumnModel().getColumn(4).setPreferredWidth(120);
         table.getColumnModel().getColumn(5).setPreferredWidth(140);

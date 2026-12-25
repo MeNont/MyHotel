@@ -45,7 +45,7 @@ class RoomCellRenderer extends JLabel implements TableCellRenderer {
         if (column == 0) {
             setFont(new Font("Segoe UI", Font.BOLD, 14));
         }
-        if (column == 2) {
+        if (column == 2 && (value == null || !value.toString().startsWith("<html>"))) {
             setForeground(UITheme.PRIMARY_COLOR);
             setFont(new Font("Segoe UI", Font.BOLD, 14));
         }

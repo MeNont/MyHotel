@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -33,8 +34,10 @@ public class ServicesPanel extends JPanel {
             return false;
         }
     };
-    private final JComboBox<CatalogItem> catalogBox = new JComboBox<>();
+    private final JComboBox<String> categoryBox = new JComboBox<>();
+    private final JComboBox<CatalogItem> productBox = new JComboBox<>();
     private final JTextField quantityField = new JTextField(4);
+    private final List<CatalogItem> catalog = new ArrayList<>();
 
     public ServicesPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -47,7 +50,13 @@ public class ServicesPanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(createBottomBar(), BorderLayout.SOUTH);
 
+        categoryBox.addActionListener(e -> fillProducts());
         loadCatalog();
+    }
+
+    public void showReservation(String reservationId) {
+        reservationField.setText(reservationId);
+        loadServices();
     }
 
     private JPanel createTopBar() {
@@ -75,8 +84,10 @@ public class ServicesPanel extends JPanel {
         bottom.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Service");
         addButton.addActionListener(e -> addService());
-        bottom.add(new JLabel("Catalog"));
-        bottom.add(catalogBox);
+        bottom.add(new JLabel("Category"));
+        bottom.add(categoryBox);
+        bottom.add(new JLabel("Product"));
+        bottom.add(productBox);
         bottom.add(new JLabel("Quantity"));
         bottom.add(quantityField);
         bottom.add(addButton);
@@ -85,13 +96,28 @@ public class ServicesPanel extends JPanel {
 
     private void loadCatalog() {
         try {
-            catalogBox.removeAllItems();
-            List<CatalogItem> items = ServiceDAO.catalog();
-            for (CatalogItem item : items) {
-                catalogBox.addItem(item);
+            catalog.clear();
+            catalog.addAll(ServiceDAO.catalog());
+            categoryBox.removeAllItems();
+            for (String category : ServiceDAO.categories()) {
+                categoryBox.addItem(category);
             }
+            fillProducts();
         } catch (SQLException e) {
             showError(e.getMessage());
+        }
+    }
+
+    private void fillProducts() {
+        productBox.removeAllItems();
+        String category = (String) categoryBox.getSelectedItem();
+        if (category == null) {
+            return;
+        }
+        for (CatalogItem item : catalog) {
+            if (category.equals(item.category())) {
+                productBox.addItem(item);
+            }
         }
     }
 
@@ -120,13 +146,17 @@ public class ServicesPanel extends JPanel {
 
     private void addService() {
         String reservationId = reservationField.getText().trim();
-        CatalogItem item = (CatalogItem) catalogBox.getSelectedItem();
+        CatalogItem item = (CatalogItem) productBox.getSelectedItem();
         if (reservationId.isEmpty()) {
             showError("Enter a reservation ID.");
             return;
         }
+        if (categoryBox.getSelectedItem() == null) {
+            showError("Select a category.");
+            return;
+        }
         if (item == null) {
-            showError("Select a catalog item.");
+            showError("Select a product.");
             return;
         }
 

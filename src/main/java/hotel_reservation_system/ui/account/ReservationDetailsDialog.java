@@ -39,10 +39,13 @@ final class ReservationDetailsDialog {
             Component parent,
             ReservationRow reservation,
             Runnable onChanged,
-            Consumer<String> onListPayments
+            Consumer<String> onListPayments,
+            Consumer<String> onListServices
     ) {
         JDialog dialog = StyledDialog.create(parent);
-        dialog.setContentPane(new ReservationDetailsCard(dialog, reservation, onChanged, onListPayments));
+        dialog.setContentPane(new ReservationDetailsCard(
+                dialog, reservation, onChanged, onListPayments, onListServices
+        ));
         StyledDialog.show(dialog, parent);
     }
 
@@ -57,18 +60,21 @@ final class ReservationDetailsDialog {
         private ReservationRow reservation;
         private final Runnable onChanged;
         private final Consumer<String> onListPayments;
+        private final Consumer<String> onListServices;
         private final JDialog dialog;
 
         private ReservationDetailsCard(
                 JDialog dialog,
                 ReservationRow reservation,
                 Runnable onChanged,
-                Consumer<String> onListPayments
+                Consumer<String> onListPayments,
+                Consumer<String> onListServices
         ) {
             this.dialog = dialog;
             this.reservation = reservation;
             this.onChanged = onChanged;
             this.onListPayments = onListPayments;
+            this.onListServices = onListServices;
 
             setOpaque(false);
             setLayout(new BorderLayout(0, 12));
@@ -119,6 +125,12 @@ final class ReservationDetailsDialog {
             StyledDialog.sizeButton(addServiceButton);
             addServiceButton.addActionListener(e -> AddServiceDialog.show(this, reservation.id(), this::refresh));
             content.add(addServiceButton);
+            content.add(Box.createRigidArea(new Dimension(0, 8)));
+
+            RoundedButton listServicesButton = new RoundedButton("List Services");
+            StyledDialog.sizeButton(listServicesButton);
+            listServicesButton.addActionListener(e -> listServices());
+            content.add(listServicesButton);
 
             JScrollPane scrollPane = new JScrollPane(content);
             scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -200,6 +212,13 @@ final class ReservationDetailsDialog {
             dialog.dispose();
             if (onListPayments != null) {
                 onListPayments.accept(reservation.id());
+            }
+        }
+
+        private void listServices() {
+            dialog.dispose();
+            if (onListServices != null) {
+                onListServices.accept(reservation.id());
             }
         }
 

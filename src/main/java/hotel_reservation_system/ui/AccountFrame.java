@@ -28,6 +28,7 @@ public class AccountFrame extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
     private final PaymentsPanel paymentsPanel = new PaymentsPanel();
+    private final ServicesPanel servicesPanel = new ServicesPanel();
     private final ReservationsPanel reservationsPanel;
     private final RoomStatusPanel roomStatusPanel;
 
@@ -39,14 +40,14 @@ public class AccountFrame extends JFrame {
         getContentPane().setBackground(Color.WHITE);
         setLayout(new BorderLayout());
 
-        reservationsPanel = new ReservationsPanel(this::openReservationPayments);
+        reservationsPanel = new ReservationsPanel(this::openReservationPayments, this::openReservationServices);
         roomStatusPanel = new RoomStatusPanel(this::openRoomReservation);
 
         pages.setBackground(Color.WHITE);
         pages.add(reservationsPanel, "Reservations");
         pages.add(roomStatusPanel, "Room Status");
         pages.add(new GuestsPanel(), "Guests");
-        pages.add(new ServicesPanel(), "Services");
+        pages.add(servicesPanel, "Services");
         pages.add(paymentsPanel, "Payments");
         pages.add(new EventsPanel(), "Events");
 
@@ -137,6 +138,11 @@ public class AccountFrame extends JFrame {
     private void openReservationPayments(String reservationId) {
         cardLayout.show(pages, "Payments");
         paymentsPanel.showReservation(reservationId);
+    }
+
+    private void openReservationServices(String reservationId) {
+        cardLayout.show(pages, "Services");
+        servicesPanel.showReservation(reservationId);
     }
 
     private void logout() {

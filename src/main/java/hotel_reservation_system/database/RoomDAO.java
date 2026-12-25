@@ -3,11 +3,13 @@ package hotel_reservation_system.database;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import hotel_reservation_system.model.AppliedCampaign;
 import hotel_reservation_system.model.RoomModel;
 import hotel_reservation_system.model.RoomStatusRow;
 
@@ -48,13 +50,24 @@ public class RoomDAO {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
+                    String typeId = rs.getString("type_id");
+                    BigDecimal nightlyPrice = rs.getBigDecimal("price");
+                    AppliedCampaign campaign = CampaignDAO.bestForStay(
+                            Database.getConnection(),
+                            typeId,
+                            nightlyPrice,
+                            checkIn,
+                            checkOut
+                    );
                     availableRooms.add(new RoomModel(
-                        rs.getString("type_id"),
+                        typeId,
                         rs.getString("display_name"),
                         rs.getInt("capacity"),
-                        rs.getBigDecimal("price"),
+                        nightlyPrice,
                         rs.getString("bed_description"),
-                        rs.getInt("available_count")
+                        rs.getInt("available_count"),
+                        campaign.id() == null ? null : campaign.stayPrice(),
+                        campaign.id()
                     ));
                 }
             }

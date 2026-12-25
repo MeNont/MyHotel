@@ -181,7 +181,6 @@ public final class ReservationDialog {
                         criteria.checkIn(),
                         criteria.checkOut(),
                         criteria.guestCount(),
-                        room.nightlyPrice(),
                         nationalId,
                         name,
                         surname,
@@ -282,7 +281,14 @@ public final class ReservationDialog {
 
         private JLabel createSummary(RoomModel room, SearchCriteria criteria) {
             long nights = ChronoUnit.DAYS.between(criteria.checkIn(), criteria.checkOut());
-            BigDecimal total = room.nightlyPrice().multiply(BigDecimal.valueOf(nights));
+            BigDecimal originalTotal = room.nightlyPrice().multiply(BigDecimal.valueOf(nights));
+            String priceText;
+            if (room.hasCampaign()) {
+                priceText = "<s>" + String.format("%.2f TL", originalTotal) + "</s> "
+                        + "<font color='#23915F'><b>" + String.format("%.2f TL", room.campaignStayPrice()) + "</b></font>";
+            } else {
+                priceText = String.format("%.2f TL", originalTotal);
+            }
             String text = room.display_name()
                     + "  ·  "
                     + criteria.checkIn().format(DATE_FORMATTER)
@@ -291,7 +297,7 @@ public final class ReservationDialog {
                     + "  ·  "
                     + criteria.guestCount()
                     + " guests  ·  "
-                    + String.format("%.2f TL", total);
+                    + priceText;
 
             JLabel summary = new JLabel("<html><body style='width:" + CONTENT_WIDTH + "px'>" + text + "</body></html>");
             summary.setFont(new Font("Segoe UI", Font.PLAIN, 13));

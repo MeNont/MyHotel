@@ -12,6 +12,24 @@ import hotel_reservation_system.model.ServiceOrderRow;
 
 public class ServiceDAO {
 
+    public static List<String> categories() throws SQLException {
+        List<String> categories = new ArrayList<>();
+        String sql = """
+            SELECT DISTINCT category
+            FROM service_catalog
+            ORDER BY category;
+        """;
+
+        try (PreparedStatement pstmt = Database.getConnection().prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                categories.add(rs.getString("category"));
+            }
+        }
+
+        return categories;
+    }
+
     public static List<CatalogItem> catalog() throws SQLException {
         List<CatalogItem> items = new ArrayList<>();
         String sql = """

@@ -7,5 +7,11 @@ public record RoomModel(
     int capacity,
     BigDecimal nightlyPrice,
     String bedDescription,
-    int availableCount
-) {}
+    int availableCount,
+    BigDecimal campaignStayPrice,
+    String campaignId
+) {
+    public boolean hasCampaign() {
+        return campaignId != null && campaignStayPrice != null;
+    }
+}

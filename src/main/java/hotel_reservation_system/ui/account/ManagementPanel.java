@@ -138,7 +138,7 @@ public class ManagementPanel extends JPanel {
 
     private void addFields(String... labels) {
         for (String label : labels) {
-            JTextField field = new JTextField(10);
+            JTextField field = new JTextField("Beds".equals(label) ? 32 : 10);
             fields.add(field);
             formPanel.add(new JLabel(label));
             formPanel.add(field);

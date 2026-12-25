@@ -6,10 +6,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import hotel_reservation_system.model.AppliedCampaign;
 import hotel_reservation_system.model.GuestModel;
 import hotel_reservation_system.model.ReservationModel;
 import hotel_reservation_system.model.ReservationRow;
@@ -133,7 +133,6 @@ public class ReservationDAO {
             LocalDate checkIn,
             LocalDate checkOut,
             int guestCount,
-            BigDecimal nightlyPrice,
             String nationalId,
             String name,
             String surname,
@@ -162,16 +161,23 @@ public class ReservationDAO {
                 throw new SQLException("No available room left for this type.");
             }
 
-            long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
-            BigDecimal price = nightlyPrice.multiply(BigDecimal.valueOf(nights));
+            BigDecimal nightlyPrice = CampaignDAO.roomTypePrice(connection, roomTypeId);
+            AppliedCampaign campaign = CampaignDAO.bestForStay(
+                    connection,
+                    roomTypeId,
+                    nightlyPrice,
+                    checkIn,
+                    checkOut
+            );
             String reservationId = insertReservation(
                     connection,
                     roomNumber,
                     guestId,
                     guestCount,
-                    price,
+                    campaign.stayPrice(),
                     checkIn,
-                    checkOut
+                    checkOut,
+                    campaign.id()
             );
             if (reservationId == null) {
                 throw new SQLException("Reservation record could not be created.");
@@ -194,12 +200,13 @@ public class ReservationDAO {
             int guestCount,
             BigDecimal price,
             LocalDate checkIn,
-            LocalDate checkOut
+            LocalDate checkOut,
+            String campaignId
     ) throws SQLException {
         String sql = """
             INSERT INTO reservations(
-                room_number, guest_id, guest_count, price, check_in, check_out, status
-            ) VALUES (?, ?, ?, ?, ?, ?, 'pending')
+                room_number, guest_id, guest_count, price, check_in, check_out, status, campaign_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
             RETURNING id;
         """;
 
@@ -210,6 +217,7 @@ public class ReservationDAO {
             pstmt.setBigDecimal(4, price);
             pstmt.setObject(5, checkIn);
             pstmt.setObject(6, checkOut);
+            pstmt.setString(7, campaignId);
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
