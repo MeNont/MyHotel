@@ -95,14 +95,24 @@ public class PaymentsPanel extends JPanel {
     }
 
     private JPanel createBottomBar() {
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Payment");
-        addButton.addActionListener(e -> addPayment());
-        bottom.add(new JLabel("Type"));
-        bottom.add(typeBox);
-        bottom.add(new JLabel("Amount"));
-        bottom.add(amountField);
+        if (lockedToReservation) {
+            addButton.addActionListener(e -> AddPaymentDialog.show(this, reservationField.getText().trim(), () -> {
+                loadPayments();
+                if (onChanged != null) {
+                    onChanged.run();
+                }
+            }));
+        } else {
+            bottom.setLayout(new FlowLayout(FlowLayout.LEFT));
+            addButton.addActionListener(e -> addPayment());
+            bottom.add(new JLabel("Type"));
+            bottom.add(typeBox);
+            bottom.add(new JLabel("Amount"));
+            bottom.add(amountField);
+        }
         bottom.add(addButton);
         return bottom;
     }

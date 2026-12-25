@@ -69,17 +69,21 @@ public class Booking {
                     if(checkIn == null || checkOut == null || guestCount == 0) {
                         System.out.println("Please fill missing informations!");
                     } else {
-                        List<RoomModel> rooms = RoomDAO.checkRoomsForBooking(checkIn, checkOut, guestCount);
-        
-                        if (rooms.isEmpty()) {
-                            System.out.println("No available rooms found for these dates.");
-                        } else {
-                            System.out.println("\n--- Available Rooms ---");
-                            for (int i = 0; i < rooms.size(); i++) {
-                                RoomModel r = rooms.get(i);
-                                System.out.printf("[%d] %s | Max %d Guests | %.2f TL/night | %s (%d rooms available)%n",
-                                    (i + 1), r.display_name(), r.capacity(), r.nightlyPrice(), r.bedDescription(), r.availableCount());
+                        try {
+                            List<RoomModel> rooms = RoomDAO.checkRoomsForBooking(checkIn, checkOut, guestCount);
+
+                            if (rooms.isEmpty()) {
+                                System.out.println("No available rooms found for these dates.");
+                            } else {
+                                System.out.println("\n--- Available Rooms ---");
+                                for (int i = 0; i < rooms.size(); i++) {
+                                    RoomModel r = rooms.get(i);
+                                    System.out.printf("[%d] %s | Max %d Guests | %.2f TL/night | %s (%d rooms available)%n",
+                                        (i + 1), r.display_name(), r.capacity(), r.nightlyPrice(), r.bedDescription(), r.availableCount());
+                                }
                             }
+                        } catch (java.sql.SQLException e) {
+                            System.out.println(e.getMessage());
                         }
                     }
                     GetInput.waitEnter();

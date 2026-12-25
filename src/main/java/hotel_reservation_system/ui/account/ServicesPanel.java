@@ -58,7 +58,9 @@ public class ServicesPanel extends JPanel {
         add(createBottomBar(), BorderLayout.SOUTH);
 
         categoryBox.addActionListener(e -> fillProducts());
-        loadCatalog();
+        if (!lockedToReservation) {
+            loadCatalog();
+        }
     }
 
     public void setOnChanged(Runnable onChanged) {
@@ -92,16 +94,26 @@ public class ServicesPanel extends JPanel {
     }
 
     private JPanel createBottomBar() {
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
         RoundedButton addButton = new RoundedButton("Add Service");
-        addButton.addActionListener(e -> addService());
-        bottom.add(new JLabel("Category"));
-        bottom.add(categoryBox);
-        bottom.add(new JLabel("Product"));
-        bottom.add(productBox);
-        bottom.add(new JLabel("Quantity"));
-        bottom.add(quantityField);
+        if (lockedToReservation) {
+            addButton.addActionListener(e -> AddServiceDialog.show(this, reservationField.getText().trim(), () -> {
+                loadServices();
+                if (onChanged != null) {
+                    onChanged.run();
+                }
+            }));
+        } else {
+            bottom.setLayout(new FlowLayout(FlowLayout.LEFT));
+            addButton.addActionListener(e -> addService());
+            bottom.add(new JLabel("Category"));
+            bottom.add(categoryBox);
+            bottom.add(new JLabel("Product"));
+            bottom.add(productBox);
+            bottom.add(new JLabel("Quantity"));
+            bottom.add(quantityField);
+        }
         bottom.add(addButton);
         return bottom;
     }

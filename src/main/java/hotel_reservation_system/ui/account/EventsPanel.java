@@ -156,8 +156,14 @@ public class EventsPanel extends JPanel {
                 });
                 paid = paid.add(row.amount());
             }
-            Object price = tableModel.getValueAt(table.getSelectedRow(), 4);
-            paymentLabel.setText("Payments for " + eventId + "    Price: " + price + "    Paid: " + paid);
+            BigDecimal price = new BigDecimal(tableModel.getValueAt(table.getSelectedRow(), 4).toString());
+            BigDecimal remaining = price.subtract(paid);
+            paymentLabel.setText(
+                    "Payments for " + eventId
+                            + "    Price: " + price
+                            + "    Paid: " + paid
+                            + "    Remaining: " + remaining
+            );
         } catch (SQLException e) {
             AlertDialog.show(this, "Events", e.getMessage(), new Color(184, 72, 64));
         }

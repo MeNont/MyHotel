@@ -15,7 +15,8 @@ import hotel_reservation_system.model.RoomStatusRow;
 
 public class RoomDAO {
 
-    public static List<RoomModel> checkRoomsForBooking(LocalDate checkIn, LocalDate checkOut, int guestCount) {
+    public static List<RoomModel> checkRoomsForBooking(LocalDate checkIn, LocalDate checkOut, int guestCount)
+            throws SQLException {
         List<RoomModel> availableRooms = new ArrayList<>();
 
         String sql = """
@@ -71,9 +72,6 @@ public class RoomDAO {
                     ));
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Listing error!");
-            e.printStackTrace();
         }
 
         return availableRooms;

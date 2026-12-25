@@ -13,31 +13,32 @@ public class Database {
 
     private Database() {}
 
-    public static Connection getConnection() {
+    public static Connection getConnection() throws SQLException {
         try {
             if (connection == null || connection.isClosed()) {
                 Properties props = new Properties();
                 try (FileInputStream fis = new FileInputStream(CONFIG_FILE)) {
                     props.load(fis);
+                } catch (IOException e) {
+                    throw new SQLException("Database configuration could not be read.", e);
                 }
 
                 String url = props.getProperty("db.url");
                 String user = props.getProperty("db.user");
                 String password = props.getProperty("db.password");
+                if (url == null || url.isBlank()) {
+                    throw new SQLException("Database configuration is missing db.url.");
+                }
 
                 System.out.println("Connecting to database...");
                 connection = DriverManager.getConnection(url, user, password);
                 System.out.println("Connected to database!");
             }
-        } catch (IOException e) {
-            System.out.println("config.properties not found or not available!");
-            e.printStackTrace();
+            return connection;
         } catch (SQLException e) {
-            System.out.println("Connection failed!");
-            e.printStackTrace();
+            connection = null;
+            throw new SQLException("Database connection failed: " + e.getMessage(), e);
         }
-
-        return connection;
     }
 
     public static void closeConnection() {

@@ -132,11 +132,11 @@ public final class LoginDialog {
             String role;
             try {
                 role = Login.loginRole(username, password);
-            } catch (RuntimeException ex) {
+            } catch (java.sql.SQLException ex) {
                 AlertDialog.show(
                         this,
-                        "Login Failed",
-                        "Could not sign in. Please try again.",
+                        "Database Error",
+                        ex.getMessage(),
                         new Color(184, 72, 64)
                 );
                 return;

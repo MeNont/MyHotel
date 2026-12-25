@@ -5,21 +5,18 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.sql.SQLException;
 import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
 
-import hotel_reservation_system.database.PaymentDAO;
 import hotel_reservation_system.database.ReservationDAO;
 import hotel_reservation_system.model.GuestModel;
-import hotel_reservation_system.model.PaymentSummary;
 import hotel_reservation_system.model.ReservationRow;
 import hotel_reservation_system.ui.component.AlertDialog;
 import hotel_reservation_system.ui.component.RoundedButton;
@@ -29,11 +26,6 @@ public class ReservationDetailsPanel extends JPanel {
     private final JLabel titleLabel = new JLabel("Reservation Details");
     private final JLabel infoLabel = new JLabel(" ");
     private final JLabel guestsLabel = new JLabel("Extra guests: none");
-    private final JLabel paymentLabel = new JLabel(" ");
-    private final JComboBox<String> statusBox = new JComboBox<>(new String[] {
-            "pending", "confirmed", "checked_in", "checked_out", "cancelled"
-    });
-    private final JTabbedPane tabs = new JTabbedPane();
     private final PaymentsPanel paymentsPanel = new PaymentsPanel(true);
     private final ServicesPanel servicesPanel = new ServicesPanel(true);
     private final Runnable onBack;
@@ -51,18 +43,18 @@ public class ReservationDetailsPanel extends JPanel {
         paymentsPanel.setOnChanged(this::refresh);
         servicesPanel.setOnChanged(this::refresh);
 
-        tabs.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        tabs.addTab("Details", createDetailsTab());
-        tabs.addTab("Payments", paymentsPanel);
-        tabs.addTab("Services", servicesPanel);
+        JPanel columns = new JPanel(new GridLayout(1, 3, 16, 0));
+        columns.setOpaque(false);
+        columns.add(createDetailsColumn());
+        columns.add(wrapColumn(paymentsPanel));
+        columns.add(wrapColumn(servicesPanel));
 
         add(createHeader(), BorderLayout.NORTH);
-        add(tabs, BorderLayout.CENTER);
+        add(columns, BorderLayout.CENTER);
     }
 
     public void showReservation(ReservationRow reservation) {
         this.reservation = reservation;
-        tabs.setSelectedIndex(0);
         refresh();
     }
 
@@ -87,45 +79,66 @@ public class ReservationDetailsPanel extends JPanel {
         return header;
     }
 
-    private JPanel createDetailsTab() {
-        JPanel tab = new JPanel();
-        tab.setLayout(new BoxLayout(tab, BoxLayout.Y_AXIS));
-        tab.setBackground(Color.WHITE);
-        tab.setBorder(BorderFactory.createEmptyBorder(16, 4, 16, 4));
+    private JPanel createDetailsColumn() {
+        JPanel column = wrapColumn(null);
+        column.setLayout(new BorderLayout(0, 12));
 
+        JLabel title = new JLabel("Details");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 18));
+
+        JPanel content = new JPanel();
+        content.setOpaque(false);
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         styleLabel(infoLabel);
         styleLabel(guestsLabel);
-        styleLabel(paymentLabel);
-        statusBox.setMaximumSize(new Dimension(280, 36));
-        statusBox.setAlignmentX(LEFT_ALIGNMENT);
+        content.add(infoLabel);
+        content.add(Box.createRigidArea(new Dimension(0, 16)));
+        content.add(guestsLabel);
+        content.add(Box.createVerticalGlue());
 
-        tab.add(infoLabel);
-        tab.add(Box.createRigidArea(new Dimension(0, 16)));
-        tab.add(fieldLabel("Status"));
-        tab.add(Box.createRigidArea(new Dimension(0, 6)));
-        tab.add(statusBox);
-        tab.add(Box.createRigidArea(new Dimension(0, 8)));
+        JPanel buttons = new JPanel();
+        buttons.setOpaque(false);
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
 
         RoundedButton statusButton = new RoundedButton("Update Status");
         statusButton.setAlignmentX(LEFT_ALIGNMENT);
-        statusButton.addActionListener(e -> updateStatus());
-        tab.add(statusButton);
-        tab.add(Box.createRigidArea(new Dimension(0, 18)));
+        statusButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        statusButton.addActionListener(e -> {
+            if (reservation != null) {
+                UpdateStatusDialog.show(this, reservation.id(), reservation.status(), this::refresh);
+            }
+        });
 
-        tab.add(guestsLabel);
-        tab.add(Box.createRigidArea(new Dimension(0, 8)));
         RoundedButton addGuestButton = new RoundedButton("Add Guest");
         addGuestButton.setAlignmentX(LEFT_ALIGNMENT);
+        addGuestButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         addGuestButton.addActionListener(e -> {
             if (reservation != null) {
                 AddGuestDialog.show(this, reservation.id(), this::refresh);
             }
         });
-        tab.add(addGuestButton);
-        tab.add(Box.createRigidArea(new Dimension(0, 18)));
-        tab.add(paymentLabel);
-        tab.add(Box.createVerticalGlue());
-        return tab;
+
+        buttons.add(statusButton);
+        buttons.add(Box.createRigidArea(new Dimension(0, 8)));
+        buttons.add(addGuestButton);
+
+        column.add(title, BorderLayout.NORTH);
+        column.add(content, BorderLayout.CENTER);
+        column.add(buttons, BorderLayout.SOUTH);
+        return column;
+    }
+
+    private JPanel wrapColumn(JPanel inner) {
+        JPanel column = new JPanel(new BorderLayout());
+        column.setBackground(Color.WHITE);
+        column.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(230, 230, 230)),
+                BorderFactory.createEmptyBorder(12, 12, 12, 12)
+        ));
+        if (inner != null) {
+            column.add(inner, BorderLayout.CENTER);
+        }
+        return column;
     }
 
     private void refresh() {
@@ -147,7 +160,6 @@ public class ReservationDetailsPanel extends JPanel {
                     + "<br>" + reservation.guestCount() + " guests · "
                     + reservation.price() + " TL · " + reservation.status()
                     + "</html>");
-            statusBox.setSelectedItem(reservation.status());
 
             List<GuestModel> guests = ReservationDAO.extraGuests(reservation.id());
             if (guests.isEmpty()) {
@@ -163,14 +175,6 @@ public class ReservationDetailsPanel extends JPanel {
                 guestsLabel.setText("<html>" + text + "</html>");
             }
 
-            PaymentSummary summary = PaymentDAO.reservationSummary(reservation.id());
-            paymentLabel.setText("<html>"
-                    + "Room: " + summary.roomPrice()
-                    + " · Services: " + summary.serviceTotal()
-                    + "<br>Paid: " + summary.paid()
-                    + " · Remaining: " + summary.remaining()
-                    + "</html>");
-
             paymentsPanel.showReservation(reservation.id());
             servicesPanel.showReservation(reservation.id());
 
@@ -180,25 +184,6 @@ public class ReservationDetailsPanel extends JPanel {
         } catch (SQLException e) {
             AlertDialog.show(this, "Reservation Details", e.getMessage(), new Color(184, 72, 64));
         }
-    }
-
-    private void updateStatus() {
-        if (reservation == null) {
-            return;
-        }
-        try {
-            ReservationDAO.changeStatus(reservation.id(), (String) statusBox.getSelectedItem());
-            refresh();
-        } catch (SQLException e) {
-            AlertDialog.show(this, "Reservation Details", e.getMessage(), new Color(184, 72, 64));
-        }
-    }
-
-    private JLabel fieldLabel(String text) {
-        JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        label.setAlignmentX(LEFT_ALIGNMENT);
-        return label;
     }
 
     private void styleLabel(JLabel label) {

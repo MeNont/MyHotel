@@ -6,9 +6,9 @@ import java.sql.SQLException;
 
 public class AccountDAO {
 
-    public static String getAccountPassword(String username) {
+    public static String getAccountPassword(String username) throws SQLException {
         String hashedPassword = null;
-        
+
         String sql = """
             SELECT password
             FROM users
@@ -23,15 +23,12 @@ public class AccountDAO {
                     hashedPassword = rs.getString("password");
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Listing error!");
-            e.printStackTrace();
         }
 
-        return  hashedPassword;
+        return hashedPassword;
     }
 
-    public static String getAccountRole(String username) {
+    public static String getAccountRole(String username) throws SQLException {
         String role = null;
 
         String sql = """
@@ -48,9 +45,6 @@ public class AccountDAO {
                     role = rs.getString("role");
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Role read error!");
-            e.printStackTrace();
         }
 
         return role;
