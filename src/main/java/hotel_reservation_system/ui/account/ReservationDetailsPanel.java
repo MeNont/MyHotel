@@ -47,8 +47,8 @@ public class ReservationDetailsPanel extends JPanel {
 
         JPanel sections = new JPanel(new GridBagLayout());
         sections.setOpaque(false);
-        addSection(sections, createDetailsColumn(), 0, 0.20, 12);
-        addSection(sections, wrapColumn(paymentsPanel), 1, 0.40, 12);
+        addSection(sections, createDetailsColumn(), 0, 0.20, 16);
+        addSection(sections, wrapColumn(paymentsPanel), 1, 0.40, 16);
         addSection(sections, wrapColumn(servicesPanel), 2, 0.40, 0);
 
         add(createHeader(), BorderLayout.NORTH);
@@ -81,14 +81,14 @@ public class ReservationDetailsPanel extends JPanel {
         return header;
     }
 
-    private void addSection(JPanel sections, JPanel section, int row, double weight, int bottomGap) {
+    private void addSection(JPanel sections, JPanel section, int column, double weight, int rightGap) {
         GridBagConstraints constraints = new GridBagConstraints();
-        constraints.gridx = 0;
-        constraints.gridy = row;
-        constraints.weightx = 1;
-        constraints.weighty = weight;
+        constraints.gridx = column;
+        constraints.gridy = 0;
+        constraints.weightx = weight;
+        constraints.weighty = 1;
         constraints.fill = GridBagConstraints.BOTH;
-        constraints.insets = new Insets(0, 0, bottomGap, 0);
+        constraints.insets = new Insets(0, 0, 0, rightGap);
         sections.add(section, constraints);
     }
 
