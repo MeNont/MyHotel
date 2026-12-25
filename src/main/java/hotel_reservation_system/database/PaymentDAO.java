@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +13,9 @@ import hotel_reservation_system.model.PaymentRow;
 import hotel_reservation_system.model.PaymentSummary;
 
 public class PaymentDAO {
+
+    private static final DateTimeFormatter COMPLETED_AT_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public static List<PaymentRow> listForReservation(String reservationId) throws SQLException {
         return list("reservation_id", reservationId);
@@ -122,12 +127,19 @@ public class PaymentDAO {
                             rs.getString("id"),
                             rs.getString("type"),
                             rs.getBigDecimal("amount"),
-                            rs.getString("completed_at")
+                            formatCompletedAt(rs.getTimestamp("completed_at"))
                     ));
                 }
             }
         }
 
         return rows;
+    }
+
+    private static String formatCompletedAt(Timestamp completedAt) {
+        if (completedAt == null) {
+            return "";
+        }
+        return completedAt.toLocalDateTime().format(COMPLETED_AT_FORMAT);
     }
 }
